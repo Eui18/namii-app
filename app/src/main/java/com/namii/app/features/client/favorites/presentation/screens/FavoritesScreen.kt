@@ -1,6 +1,7 @@
 package com.namii.app.features.client.favorites.presentation.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Person
@@ -54,6 +58,7 @@ import com.namii.app.ui.theme.BorderLight
 import com.namii.app.ui.theme.CacaoDark
 import com.namii.app.ui.theme.DuraznoClear
 import com.namii.app.ui.theme.ErrorRed
+import com.namii.app.ui.theme.ErrorSurface
 import com.namii.app.ui.theme.PureWhite
 import com.namii.app.ui.theme.RojoGuajillo
 import com.namii.app.ui.theme.TextoMuted
@@ -65,6 +70,7 @@ import com.namii.app.ui.theme.TextoSecundario
  */
 @Composable
 fun FavoritesScreen(
+    onBack: () -> Unit,
     onOpenDetail: (Int) -> Unit,
     onOpenLogin: () -> Unit,
     onOpenRegister: () -> Unit,
@@ -81,12 +87,21 @@ fun FavoritesScreen(
                 .background(PureWhite)
                 .padding(horizontal = 24.dp)
         ) {
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = stringResource(R.string.nav_favorites),
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextoPrincipal
-            )
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Regresar",
+                        tint = TextoPrincipal
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.nav_favorites),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = TextoPrincipal
+                )
+            }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -185,65 +200,111 @@ fun FavoritesScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp)
+                    .padding(horizontal = 12.dp, vertical = 14.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.title_my_favorites),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = TextoPrincipal
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Regresar",
+                            tint = TextoPrincipal
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.title_my_favorites),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = TextoPrincipal
+                    )
+                }
 
-                Box {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Surface(
-                        color = DuraznoClear,
-                        shape = CircleShape,
-                        modifier = Modifier.size(38.dp)
+                        color = ErrorSurface,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .clickable {
+                                viewModel.logout()
+                                onShowMessage("Sesión cerrada")
+                            }
                     ) {
-                        IconButton(
-                            onClick = { menuExpanded = true },
-                            modifier = Modifier.fillMaxSize()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Person,
+                                imageVector = Icons.AutoMirrored.Rounded.Logout,
                                 contentDescription = null,
-                                tint = CacaoDark,
-                                modifier = Modifier.size(20.dp)
+                                tint = ErrorRed,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.btn_logout),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ErrorRed
                             )
                         }
                     }
 
-                    DropdownMenu(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                        containerColor = PureWhite
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                            Text(
-                                text = uiState.user!!.name,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp,
-                                color = TextoPrincipal
-                            )
-                            Text(
-                                text = uiState.user!!.email,
-                                fontSize = 12.sp,
-                                color = TextoSecundario
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Box {
+                        Surface(
+                            color = DuraznoClear,
+                            shape = CircleShape,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            IconButton(
+                                onClick = { menuExpanded = true },
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Person,
+                                    contentDescription = null,
+                                    tint = CacaoDark,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                            containerColor = PureWhite
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                                Text(
+                                    text = uiState.user!!.name,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = TextoPrincipal
+                                )
+                                Text(
+                                    text = uiState.user!!.email,
+                                    fontSize = 12.sp,
+                                    color = TextoSecundario
+                                )
+                            }
+                            HorizontalDivider(color = BorderLight)
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = stringResource(R.string.btn_logout),
+                                        color = ErrorRed,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                onClick = {
+                                    menuExpanded = false
+                                    viewModel.logout()
+                                    onShowMessage("Sesión cerrada")
+                                }
                             )
                         }
-                        HorizontalDivider(color = BorderLight)
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.btn_logout),
-                                    color = ErrorRed,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            },
-                            onClick = {
-                                menuExpanded = false
-                                viewModel.logout()
-                            }
-                        )
                     }
                 }
             }

@@ -2,6 +2,8 @@ package com.namii.app.features.client.home.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.namii.app.features.auth.domain.entities.AuthUser
+import com.namii.app.features.auth.domain.usecases.LogoutClientUseCase
 import com.namii.app.features.auth.domain.usecases.ObserveSessionUseCase
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.establishments.domain.usecases.GetEstablishmentsInMapUseCase
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class ClientHomeUiState(
+    val user: AuthUser? = null,
     val popularEstablishments: List<Establishment> = emptyList(),
     val mapPreviewEstablishments: List<Establishment> = emptyList(),
     val isLoading: Boolean = true,
@@ -29,11 +32,14 @@ class ClientHomeViewModel @Inject constructor(
     private val getPopularEstablishmentsUseCase: GetPopularEstablishmentsUseCase,
     private val getEstablishmentsInMapUseCase: GetEstablishmentsInMapUseCase,
     private val observeSessionUseCase: ObserveSessionUseCase,
+    private val logoutClientUseCase: LogoutClientUseCase,
     private val observeFavoriteIdsUseCase: ObserveFavoriteIdsUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(ClientHomeUiState())
+    private val _uiState = MutableStateFlow(
+        ClientHomeUiState(user = observeSessionUseCase().value?.user)
+    )
     val uiState: StateFlow<ClientHomeUiState> = _uiState.asStateFlow()
 
     val isAuthenticated: Boolean
@@ -41,6 +47,11 @@ class ClientHomeViewModel @Inject constructor(
 
     init {
         loadHomeData()
+        viewModelScope.launch {
+            observeSessionUseCase().collect { session ->
+                _uiState.update { it.copy(user = session?.user) }
+            }
+        }
         viewModelScope.launch {
             observeFavoriteIdsUseCase().collect { favIds ->
                 _uiState.update { state ->
@@ -52,6 +63,11 @@ class ClientHomeViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun logout(onLoggedOut: () -> Unit = {}) {
+        logoutClientUseCase()
+        onLoggedOut()
     }
 
     fun loadHomeData() {

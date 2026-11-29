@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -78,6 +79,7 @@ import java.util.Locale
  */
 @Composable
 fun ClientMapScreen(
+    onExitMap: () -> Unit,
     onOpenDetail: (Int) -> Unit,
     onRequireAuthForFavorite: (Establishment) -> Unit,
     onShowMessage: (String) -> Unit,
@@ -133,7 +135,7 @@ fun ClientMapScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Buscador flotante + Aviso ámbar sin permiso + Indicador de carga discreto
+        // Botón regresar/salir del mapa + Buscador flotante + Aviso ámbar + Carga
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -141,52 +143,76 @@ fun ClientMapScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(26.dp),
-                color = PureWhite,
-                border = BorderStroke(1.dp, BorderLight),
-                shadowElevation = 4.dp,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                OutlinedTextField(
-                    value = uiState.searchQuery,
-                    onValueChange = viewModel::onSearchQueryChanged,
-                    singleLine = true,
-                    placeholder = {
-                        Text(
-                            text = stringResource(R.string.search_placeholder),
-                            fontSize = 13.sp,
-                            color = TextoSecundario
-                        )
-                    },
-                    leadingIcon = {
+                Surface(
+                    shape = CircleShape,
+                    color = PureWhite,
+                    border = BorderStroke(1.dp, BorderLight),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    IconButton(
+                        onClick = onExitMap,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
                         Icon(
-                            imageVector = Icons.Rounded.Search,
-                            contentDescription = null,
-                            tint = CacaoDark,
-                            modifier = Modifier.size(18.dp)
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Salir del mapa",
+                            tint = CacaoDark
                         )
-                    },
-                    trailingIcon = {
-                        if (uiState.searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = null,
-                                    tint = CacaoDark,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                    }
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = PureWhite,
+                    border = BorderStroke(1.dp, BorderLight),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    OutlinedTextField(
+                        value = uiState.searchQuery,
+                        onValueChange = viewModel::onSearchQueryChanged,
+                        singleLine = true,
+                        placeholder = {
+                            Text(
+                                text = stringResource(R.string.search_placeholder),
+                                fontSize = 13.sp,
+                                color = TextoSecundario
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = CacaoDark,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        trailingIcon = {
+                            if (uiState.searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = null,
+                                        tint = CacaoDark,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
-                        }
-                    },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = PureWhite,
-                        unfocusedContainerColor = PureWhite,
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = PureWhite,
+                            unfocusedContainerColor = PureWhite,
+                            focusedBorderColor = Color.Transparent,
+                            unfocusedBorderColor = Color.Transparent
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
 
             if (!uiState.hasLocationPermission) {

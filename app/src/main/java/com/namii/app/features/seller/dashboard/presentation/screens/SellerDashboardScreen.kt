@@ -26,13 +26,10 @@ import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Storefront
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,8 +54,6 @@ import com.namii.app.features.seller.dashboard.presentation.viewmodels.SellerEnt
 import com.namii.app.ui.theme.BorderLight
 import com.namii.app.ui.theme.DuraznoClear
 import com.namii.app.ui.theme.DuraznoLight
-import com.namii.app.ui.theme.ErrorRed
-import com.namii.app.ui.theme.ErrorSurface
 import com.namii.app.ui.theme.EstrellaAmber
 import com.namii.app.ui.theme.ExitoGreen
 import com.namii.app.ui.theme.ExitoSurface
@@ -68,7 +63,6 @@ import com.namii.app.ui.theme.RosaGuayaba
 import com.namii.app.ui.theme.SellerAmberMiel
 import com.namii.app.ui.theme.SellerCacaoInk
 import com.namii.app.ui.theme.SellerSoftBrown
-import com.namii.app.ui.theme.TextoMuted
 import java.util.Locale
 
 @Composable
@@ -260,83 +254,46 @@ fun SellerDashboardScreen(
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    // Tarjeta de Estado Abierto / Cerrado (Automático vs Manual)
+                    // Tarjeta informativa del horario configurado (sin cambio manual de estado)
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = if (est.isOpen) ExitoSurface.copy(alpha = 0.5f) else ErrorSurface.copy(alpha = 0.45f),
+                        color = if (est.isOpen) ExitoSurface.copy(alpha = 0.5f) else DuraznoLight,
                         border = BorderStroke(1.dp, BorderLight),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = onOpenEditEstablishment)
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                modifier = Modifier.fillMaxWidth()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (est.isOpen) ExitoSurface else DuraznoClear,
+                                modifier = Modifier.size(44.dp)
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (est.isOpen) "Negocio Abierto" else "Negocio Cerrado",
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (est.isOpen) ExitoGreen else ErrorRed
-                                    )
-                                    Spacer(modifier = Modifier.height(3.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Schedule,
-                                            contentDescription = null,
-                                            tint = SellerSoftBrown,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(5.dp))
-                                        Text(
-                                            text = if (est.isManuallyOverridden) {
-                                                "Cambio manual activo para hoy"
-                                            } else {
-                                                "Según tu horario automático"
-                                            },
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            color = SellerSoftBrown
-                                        )
-                                    }
-                                }
-
-                                if (uiState.isTogglingStatus) {
-                                    CircularProgressIndicator(
-                                        color = NaranjaTostado,
-                                        strokeWidth = 2.dp,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                } else {
-                                    Switch(
-                                        checked = est.isOpen,
-                                        onCheckedChange = { checked ->
-                                            viewModel.toggleOpenClosed(checked, onShowMessage)
-                                        },
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = PureWhite,
-                                            checkedTrackColor = ExitoGreen,
-                                            uncheckedThumbColor = PureWhite,
-                                            uncheckedTrackColor = TextoMuted
-                                        )
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Schedule,
+                                        contentDescription = null,
+                                        tint = if (est.isOpen) ExitoGreen else NaranjaTostado,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }
-
-                            if (est.isManuallyOverridden) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                TextButton(
-                                    onClick = { viewModel.restoreAutomaticSchedule(onShowMessage) },
-                                    modifier = Modifier.align(Alignment.End)
-                                ) {
-                                    Text(
-                                        text = "Volver a horario automático",
-                                        color = NaranjaTostado,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (est.isOpen) "Abierto según horario" else "Cerrado según horario",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (est.isOpen) ExitoGreen else SellerCacaoInk
+                                )
+                                Text(
+                                    text = "Se actualiza automáticamente con tus horas de apertura y cierre",
+                                    fontSize = 11.sp,
+                                    color = SellerSoftBrown
+                                )
                             }
                         }
                     }
