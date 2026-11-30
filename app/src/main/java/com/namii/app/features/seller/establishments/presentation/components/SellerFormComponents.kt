@@ -20,14 +20,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -50,7 +50,6 @@ import com.namii.app.ui.theme.BorderLight
 import com.namii.app.ui.theme.DuraznoClear
 import com.namii.app.ui.theme.DuraznoLight
 import com.namii.app.ui.theme.ErrorRed
-import com.namii.app.ui.theme.ExitoGreen
 import com.namii.app.ui.theme.ExitoSurface
 import com.namii.app.ui.theme.InputBackground
 import com.namii.app.ui.theme.NaranjaTostado
@@ -240,27 +239,39 @@ fun DailyScheduleEditorList(
                             )
                             Text(
                                 text = if (schedule.isClosed) {
-                                    "Cerrado todo el día"
+                                    "Día sin horario asignado"
                                 } else {
-                                    "Abierto de ${schedule.opensAt} a ${schedule.closesAt} hrs"
+                                    "Horario: ${schedule.opensAt} a ${schedule.closesAt} hrs"
                                 },
                                 fontSize = 11.sp,
-                                color = if (schedule.isClosed) TextoMuted else ExitoGreen,
+                                color = if (schedule.isClosed) TextoMuted else SellerSoftBrown,
                                 fontWeight = FontWeight.Medium
                             )
                         }
-                        Switch(
-                            checked = !schedule.isClosed,
-                            onCheckedChange = { isOpen ->
-                                onToggleDayClosed(schedule.dayOfWeek, !isOpen)
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = PureWhite,
-                                checkedTrackColor = NaranjaTostado,
-                                uncheckedThumbColor = PureWhite,
-                                uncheckedTrackColor = BorderLight
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable {
+                                onToggleDayClosed(schedule.dayOfWeek, !schedule.isClosed)
+                            }
+                        ) {
+                            Checkbox(
+                                checked = !schedule.isClosed,
+                                onCheckedChange = { selected ->
+                                    onToggleDayClosed(schedule.dayOfWeek, !selected)
+                                },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = NaranjaTostado,
+                                    uncheckedColor = SellerSoftBrown,
+                                    checkmarkColor = PureWhite
+                                )
                             )
-                        )
+                            Text(
+                                text = "Aplica",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = SellerCacaoInk
+                            )
+                        }
                     }
 
                     if (!schedule.isClosed) {
@@ -270,7 +281,7 @@ fun DailyScheduleEditorList(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             TimePillButton(
-                                label = "Abre",
+                                label = "Hora que abre",
                                 time24h = schedule.opensAt,
                                 onClick = {
                                     val (h, m) = splitHourMinute(schedule.opensAt, 9, 0)
@@ -285,7 +296,7 @@ fun DailyScheduleEditorList(
                                 modifier = Modifier.weight(1f)
                             )
                             TimePillButton(
-                                label = "Cierra",
+                                label = "Hora que cierra",
                                 time24h = schedule.closesAt,
                                 onClick = {
                                     val (h, m) = splitHourMinute(schedule.closesAt, 18, 0)
@@ -344,7 +355,7 @@ fun DailyScheduleEditorList(
                         )
                         Text(
                             text = if (day.isClosed) {
-                                "Cerrado"
+                                "Sin horario"
                             } else {
                                 "${day.opensAt} – ${day.closesAt}"
                             },

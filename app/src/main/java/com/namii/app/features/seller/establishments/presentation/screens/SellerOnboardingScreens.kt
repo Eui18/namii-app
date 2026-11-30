@@ -429,8 +429,8 @@ fun SellerCoverAndHoursScreen(
             .background(PureWhite)
     ) {
         SellerStepHeader(
-            title = "Foto y horarios de atención",
-            subtitle = "La foto de portada es opcional; puedes agregarla ahora o después desde tu panel.",
+            title = "Horarios y foto de portada",
+            subtitle = "Indica a qué hora abre y cierra tu negocio por día; la foto es opcional.",
             stepNumber = 3,
             onBack = onBack
         )
@@ -457,6 +457,33 @@ fun SellerCoverAndHoursScreen(
                     )
                 }
             }
+
+            Text(
+                text = "Horario por día (formato 24 horas) *",
+                style = MaterialTheme.typography.titleSmall,
+                color = SellerCacaoInk
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Selecciona cada día que atiende tu negocio y define su hora de apertura y cierre.",
+                fontSize = 12.sp,
+                color = SellerSoftBrown
+            )
+
+            state.scheduleError?.let {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(text = it, color = ErrorRed, fontSize = 12.sp)
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            DailyScheduleEditorList(
+                schedules = state.schedules,
+                onToggleDayClosed = viewModel::onToggleDayClosed,
+                onUpdateTime = viewModel::onUpdateDayTime
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
 
             Text(
                 text = "Foto de portada (opcional)",
@@ -563,33 +590,6 @@ fun SellerCoverAndHoursScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(22.dp))
-
-            Text(
-                text = "Horario por día (formato 24 horas) *",
-                style = MaterialTheme.typography.titleSmall,
-                color = SellerCacaoInk
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Configura cada día de forma independiente (ej. Sábado de 08:00 a 16:00).",
-                fontSize = 12.sp,
-                color = SellerSoftBrown
-            )
-
-            state.scheduleError?.let {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(text = it, color = ErrorRed, fontSize = 12.sp)
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            DailyScheduleEditorList(
-                schedules = state.schedules,
-                onToggleDayClosed = viewModel::onToggleDayClosed,
-                onUpdateTime = viewModel::onUpdateDayTime
-            )
 
             Spacer(modifier = Modifier.height(20.dp))
         }

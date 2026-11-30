@@ -75,6 +75,13 @@ fun AppNavHost(
         // Flujo Cliente (Vistas 1 - 7)
         composable(ClientRoutes.HOME) {
             ClientHomeScreen(
+                onBackToRoles = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(AppRoutes.WELCOME_ROLE) {
+                            popUpTo(navController.graph.id) { inclusive = true }
+                        }
+                    }
+                },
                 onOpenSearch = { navController.navigate(ClientRoutes.SEARCH) },
                 onSelectCategory = { cat ->
                     navController.navigate(ClientRoutes.categoryRoute(cat))
@@ -132,6 +139,11 @@ fun AppNavHost(
             )
         ) {
             ClientMapScreen(
+                onExitMap = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(ClientRoutes.HOME)
+                    }
+                },
                 onOpenDetail = { id -> navController.navigate(ClientRoutes.detailRoute(id)) },
                 onRequireAuthForFavorite = onRequireAuthForFavorite,
                 onShowMessage = onShowMessage
@@ -163,6 +175,11 @@ fun AppNavHost(
 
         composable(ClientRoutes.FAVORITES) {
             FavoritesScreen(
+                onBack = {
+                    if (!navController.popBackStack()) {
+                        navController.navigate(ClientRoutes.HOME)
+                    }
+                },
                 onOpenDetail = { id -> navController.navigate(ClientRoutes.detailRoute(id)) },
                 onOpenLogin = onOpenLogin,
                 onOpenRegister = onOpenRegister,

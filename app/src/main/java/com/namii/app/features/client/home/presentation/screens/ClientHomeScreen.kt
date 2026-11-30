@@ -21,7 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.Button
@@ -58,6 +60,8 @@ import com.namii.app.features.client.home.presentation.viewmodels.ClientHomeView
 import com.namii.app.ui.theme.BorderLight
 import com.namii.app.ui.theme.CacaoDark
 import com.namii.app.ui.theme.DuraznoClear
+import com.namii.app.ui.theme.ErrorRed
+import com.namii.app.ui.theme.ErrorSurface
 import com.namii.app.ui.theme.PureWhite
 import com.namii.app.ui.theme.TextoPrincipal
 
@@ -69,6 +73,7 @@ private const val DEFAULT_PREVIEW_LNG = -93.1158
  */
 @Composable
 fun ClientHomeScreen(
+    onBackToRoles: () -> Unit,
     onOpenSearch: () -> Unit,
     onSelectCategory: (EstablishmentCategory) -> Unit,
     onOpenMap: () -> Unit,
@@ -92,16 +97,73 @@ fun ClientHomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 14.dp, bottom = 10.dp)
+                    .padding(top = 12.dp, bottom = 10.dp)
             ) {
-                Text(
-                    text = stringResource(R.string.brand_header),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp,
-                    color = CacaoDark
-                )
-                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            color = DuraznoClear,
+                            shape = CircleShape,
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .clickable(onClick = onBackToRoles)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = "Regresar",
+                                    tint = CacaoDark,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(R.string.brand_header),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.5.sp,
+                            color = CacaoDark
+                        )
+                    }
+
+                    if (uiState.user != null) {
+                        Surface(
+                            color = ErrorSurface,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(16.dp))
+                                .clickable {
+                                    viewModel.logout { onShowMessage("Sesión cerrada") }
+                                }
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                    contentDescription = null,
+                                    tint = ErrorRed,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.btn_logout),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ErrorRed
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.home_greeting),
                     style = MaterialTheme.typography.headlineMedium,
