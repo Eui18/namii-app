@@ -2,7 +2,8 @@ package com.namii.app.features.seller.establishments.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.namii.app.core.hardware.gps.domain.GpsRepository
+import com.namii.app.core.hardware.gps.domain.usecases.GetCurrentLocationUseCase
+import com.namii.app.core.hardware.gps.domain.usecases.HasLocationPermissionUseCase
 import com.namii.app.features.client.establishments.domain.entities.EstablishmentCategory
 import com.namii.app.features.map.presentation.components.MapCameraCommand
 import com.namii.app.features.seller.establishments.domain.entities.DailySchedule
@@ -49,14 +50,15 @@ data class SellerEditEstablishmentUiState(
 class SellerEditEstablishmentViewModel @Inject constructor(
     private val getMyEstablishmentUseCase: GetMyEstablishmentUseCase,
     private val updateEstablishmentUseCase: UpdateEstablishmentUseCase,
-    private val gpsRepository: GpsRepository
+    private val hasLocationPermissionUseCase: HasLocationPermissionUseCase,
+    private val getCurrentLocationUseCase: GetCurrentLocationUseCase
 ) : ViewModel() {
 
     private var cameraRequestCounter: Long = 0L
 
     private val _uiState = MutableStateFlow(
         SellerEditEstablishmentUiState(
-            hasLocationPermission = gpsRepository.hasLocationPermission()
+            hasLocationPermission = hasLocationPermissionUseCase()
         )
     )
     val uiState: StateFlow<SellerEditEstablishmentUiState> = _uiState.asStateFlow()
@@ -168,7 +170,7 @@ class SellerEditEstablishmentViewModel @Inject constructor(
     fun centerOnCurrentDeviceGps() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLocatingGps = true) }
-            gpsRepository.getSingleLocation().fold(
+            getCurrentLocationUseCase().fold(
                 onSuccess = { loc ->
                     _uiState.update { state ->
                         state.copy(
@@ -186,8 +188,13 @@ class SellerEditEstablishmentViewModel @Inject constructor(
                         )
                     }
                 },
-                onFailure = {
-                    _uiState.update { it.copy(isLocatingGps = false) }
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            isLocatingGps = false,
+                            submitError = err.message ?: "No se pudo obtener tu ubicación actual"
+                        )
+                    }
                 }
             )
         }

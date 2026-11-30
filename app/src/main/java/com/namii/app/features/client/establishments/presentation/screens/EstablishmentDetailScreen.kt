@@ -54,6 +54,7 @@ import com.namii.app.core.ui.components.InlineStatusPill
 import com.namii.app.core.ui.components.LoadingStateBox
 import com.namii.app.core.ui.components.ProductMenuCard
 import com.namii.app.features.client.establishments.domain.entities.Establishment
+import com.namii.app.features.client.establishments.presentation.components.EstablishmentContactSection
 import com.namii.app.features.client.establishments.presentation.viewmodels.EstablishmentDetailViewModel
 import com.namii.app.features.client.products.domain.entities.ProductCategory
 import com.namii.app.ui.theme.BorderLight
@@ -252,12 +253,16 @@ fun EstablishmentDetailScreen(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = String.format(
-                                    Locale.US,
-                                    "%.1f (%d calificaciones)",
-                                    est.averageRating,
-                                    est.ratingCount
-                                ),
+                                text = if (est.ratingCount == 0) {
+                                    "Sin calificaciones aún"
+                                } else {
+                                    String.format(
+                                        Locale.US,
+                                        "%.1f (%d calificaciones)",
+                                        est.averageRating,
+                                        est.ratingCount
+                                    )
+                                },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = TextoPrincipal
@@ -333,6 +338,14 @@ fun EstablishmentDetailScreen(
                                 }
                             }
                         }
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Contáctame: llamar, correo y WhatsApp mediante Intents
+                        EstablishmentContactSection(
+                            establishment = est,
+                            onShowMessage = onShowMessage
+                        )
                     }
                 }
 

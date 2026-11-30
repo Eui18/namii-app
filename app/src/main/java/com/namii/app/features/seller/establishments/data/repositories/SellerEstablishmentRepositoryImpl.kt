@@ -1,6 +1,7 @@
 package com.namii.app.features.seller.establishments.data.repositories
 
 import com.namii.app.core.network.ApiErrorParser
+import com.namii.app.features.client.establishments.data.datasources.remote.EstablishmentRatingFetcher
 import com.namii.app.features.seller.establishments.data.datasources.remote.CreateSellerEstablishmentRequestDto
 import com.namii.app.features.seller.establishments.data.datasources.remote.SellerEstablishmentApiService
 import com.namii.app.features.seller.establishments.data.datasources.remote.UpdateSellerEstablishmentRequestDto
@@ -15,12 +16,13 @@ import javax.inject.Inject
 
 class SellerEstablishmentRepositoryImpl @Inject constructor(
     private val apiService: SellerEstablishmentApiService,
+    private val ratingFetcher: EstablishmentRatingFetcher,
     private val errorParser: ApiErrorParser
 ) : SellerEstablishmentRepository {
 
     override suspend fun getMyEstablishment(): Result<SellerEstablishment?> {
         return try {
-            Result.success(apiService.getMyEstablishment().toDomain())
+            Result.success(loadMyEstablishmentWithRating())
         } catch (http: HttpException) {
             if (http.isMissingEstablishment()) {
                 Result.success(null)
@@ -44,11 +46,12 @@ class SellerEstablishmentRepositoryImpl @Inject constructor(
                     phone = input.phone.trim(),
                     address = input.address.trim(),
                     latitude = input.latitude,
-                    longitude = input.longitude
+                    longitude = input.longitude,
+                    coverPhotoUrl = input.coverPhotoUrl?.trim()?.takeIf { it.isNotEmpty() }
                 )
             )
             apiService.setMyEstablishmentHours(input.businessHours.map { it.toRequestDto() })
-            Result.success(apiService.getMyEstablishment().toDomain())
+            Result.success(loadMyEstablishmentWithRating())
         } catch (t: Throwable) {
             Result.failure(Exception(errorParser.parse(t)))
         }
@@ -68,14 +71,28 @@ class SellerEstablishmentRepositoryImpl @Inject constructor(
                     phone = input.phone.trim(),
                     address = input.address.trim(),
                     latitude = input.latitude,
-                    longitude = input.longitude
+                    longitude = input.longitude,
+                    // null = no tocar la portada; "" = borrarla; texto = nueva URL.
+                    coverPhotoUrl = input.coverPhotoUrl?.trim()
                 )
             )
             apiService.setMyEstablishmentHours(input.businessHours.map { it.toRequestDto() })
-            Result.success(apiService.getMyEstablishment().toDomain())
+            ratingFetcher.invalidate(id)
+            Result.success(loadMyEstablishmentWithRating())
         } catch (t: Throwable) {
             Result.failure(Exception(errorParser.parse(t)))
         }
+    }
+
+    // La respuesta del vendedor no trae calificación: se toma la real del backend.
+    private suspend fun loadMyEstablishmentWithRating(): SellerEstablishment {
+        val establishment = apiService.getMyEstablishment().toDomain()
+        val summary = ratingFetcher.fetch(establishment.id, forceRefresh = true)
+            ?: return establishment
+        return establishment.copy(
+            averageRating = summary.rating ?: 0.0,
+            ratingCount = summary.ratingCount
+        )
     }
 
     // 404 con el mensaje del servicio = el vendedor aún no registra su negocio.

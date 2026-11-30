@@ -3,6 +3,9 @@ package com.namii.app.features.client.establishments.presentation.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.namii.app.core.hardware.actuator.domain.usecases.CancelVibrationUseCase
+import com.namii.app.core.hardware.actuator.domain.usecases.VibrateErrorUseCase
+import com.namii.app.core.hardware.actuator.domain.usecases.VibrateSuccessUseCase
 import com.namii.app.features.auth.domain.usecases.ObserveSessionUseCase
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.establishments.domain.usecases.GetEstablishmentDetailUseCase
@@ -43,7 +46,10 @@ class EstablishmentDetailViewModel @Inject constructor(
     private val observeSessionUseCase: ObserveSessionUseCase,
     private val observeFavoriteIdsUseCase: ObserveFavoriteIdsUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
-    private val rateEstablishmentUseCase: RateEstablishmentUseCase
+    private val rateEstablishmentUseCase: RateEstablishmentUseCase,
+    private val vibrateSuccessUseCase: VibrateSuccessUseCase,
+    private val vibrateErrorUseCase: VibrateErrorUseCase,
+    private val cancelVibrationUseCase: CancelVibrationUseCase
 ) : ViewModel() {
 
     private val establishmentId: Int = checkNotNull(savedStateHandle["businessId"])
@@ -115,9 +121,13 @@ class EstablishmentDetailViewModel @Inject constructor(
 
     fun toggleFavorite(onError: (String) -> Unit) {
         viewModelScope.launch {
-            toggleFavoriteUseCase(establishmentId).onFailure { err ->
-                onError(err.message ?: "No se pudo actualizar favoritos")
-            }
+            toggleFavoriteUseCase(establishmentId).fold(
+                onSuccess = { vibrateSuccessUseCase() },
+                onFailure = { err ->
+                    vibrateErrorUseCase()
+                    onError(err.message ?: "No se pudo actualizar favoritos")
+                }
+            )
         }
     }
 
@@ -137,13 +147,20 @@ class EstablishmentDetailViewModel @Inject constructor(
                             )
                         )
                     }
+                    vibrateSuccessUseCase()
                     onSuccess("Calificación guardada ($stars estrellas)")
                 },
                 onFailure = { err ->
                     _uiState.update { it.copy(isRatingSubmitting = false) }
+                    vibrateErrorUseCase()
                     onError(err.message ?: "No se pudo registrar la calificación")
                 }
             )
         }
+    }
+
+    override fun onCleared() {
+        cancelVibrationUseCase()
+        super.onCleared()
     }
 }

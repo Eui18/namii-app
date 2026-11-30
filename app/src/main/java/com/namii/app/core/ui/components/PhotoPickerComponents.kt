@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +54,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.namii.app.core.permissions.isPermissionPermanentlyDenied
+import com.namii.app.core.permissions.markPermissionsRequested
+import com.namii.app.core.permissions.openAppSettings
 import com.namii.app.ui.theme.BorderLight
 import com.namii.app.ui.theme.DuraznoClear
 import com.namii.app.ui.theme.ErrorRed
@@ -70,6 +74,8 @@ private enum class PendingPhotoSource {
 
 /**
  * Controlador reutilizable de Cámara + Galería con Vista Previa obligatoria antes de confirmar.
+ * Maneja el rechazo del permiso de cámara (incluido el permanente, con acceso a Ajustes) y
+ * elimina los archivos temporales que el usuario descarta.
  */
 @Composable
 fun rememberPhotoPickerController(
@@ -78,6 +84,7 @@ fun rememberPhotoPickerController(
 ): PhotoPickerController {
     val context = LocalContext.current
     var showSourceSheet by remember { mutableStateOf(false) }
+    var showCameraSettingsDialog by remember { mutableStateOf(false) }
     var canRemoveOption by remember { mutableStateOf(false) }
     var onRemoveAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
@@ -93,6 +100,9 @@ fun rememberPhotoPickerController(
         if (success && path != null && File(path).length() > 0L) {
             pendingPreviewSource = PendingPhotoSource.CAMERA
             pendingPreviewPath = path
+        } else if (path != null) {
+            File(path).delete()
+            pendingCameraPath = null
         }
     }
 
@@ -112,6 +122,8 @@ fun rememberPhotoPickerController(
     ) { granted ->
         if (granted) {
             launchCameraInternal()
+        } else if (context.isPermissionPermanentlyDenied(Manifest.permission.CAMERA)) {
+            showCameraSettingsDialog = true
         } else {
             onPermissionDenied("Activa el permiso de cámara para tomar fotos")
         }
@@ -136,10 +148,15 @@ fun rememberPhotoPickerController(
             context,
             Manifest.permission.CAMERA
         ) == PackageManager.PERMISSION_GRANTED
-        if (hasCameraPermission) {
-            launchCameraInternal()
-        } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+        when {
+            hasCameraPermission -> launchCameraInternal()
+            context.isPermissionPermanentlyDenied(Manifest.permission.CAMERA) -> {
+                showCameraSettingsDialog = true
+            }
+            else -> {
+                context.markPermissionsRequested(Manifest.permission.CAMERA)
+                cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            }
         }
     }
 
@@ -147,6 +164,12 @@ fun rememberPhotoPickerController(
         pickGalleryLauncher.launch(
             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         )
+    }
+
+    fun discardPreview(path: String) {
+        File(path).delete()
+        pendingPreviewPath = null
+        pendingCameraPath = null
     }
 
     if (showSourceSheet) {
@@ -168,6 +191,33 @@ fun rememberPhotoPickerController(
         )
     }
 
+    if (showCameraSettingsDialog) {
+        AlertDialog(
+            onDismissRequest = { showCameraSettingsDialog = false },
+            title = { Text("Permiso de cámara bloqueado") },
+            text = {
+                Text("Para tomar fotos, activa el permiso de cámara en Ajustes > Permisos. También puedes elegir una imagen de la galería.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCameraSettingsDialog = false
+                        if (!context.openAppSettings()) {
+                            onPermissionDenied("No se pudieron abrir los ajustes de la aplicación")
+                        }
+                    }
+                ) {
+                    Text("Abrir ajustes")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCameraSettingsDialog = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
+
     pendingPreviewPath?.let { previewPath ->
         MandatoryPhotoPreviewDialog(
             title = previewTitle,
@@ -175,18 +225,19 @@ fun rememberPhotoPickerController(
             source = pendingPreviewSource,
             onConfirmUsePhoto = {
                 pendingPreviewPath = null
+                pendingCameraPath = null
                 onPhotoConfirmed(previewPath)
             },
             onRetakeCamera = {
-                pendingPreviewPath = null
+                discardPreview(previewPath)
                 startCamera()
             },
             onChooseAnotherGallery = {
-                pendingPreviewPath = null
+                discardPreview(previewPath)
                 startGallery()
             },
             onCancel = {
-                pendingPreviewPath = null
+                discardPreview(previewPath)
             }
         )
     }

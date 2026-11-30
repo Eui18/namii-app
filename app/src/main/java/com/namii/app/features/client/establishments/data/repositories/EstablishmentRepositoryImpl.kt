@@ -1,18 +1,33 @@
 package com.namii.app.features.client.establishments.data.repositories
 
+import com.namii.app.core.database.datasource.EstablishmentLocalDataSource
+import com.namii.app.core.database.datasource.ProductLocalDataSource
 import com.namii.app.core.network.ApiErrorParser
 import com.namii.app.core.network.TokenProvider
 import com.namii.app.features.client.establishments.data.datasources.remote.EstablishmentApiService
+import com.namii.app.features.client.establishments.data.datasources.remote.EstablishmentDto
+import com.namii.app.features.client.establishments.data.datasources.remote.EstablishmentRatingFetcher
 import com.namii.app.features.client.establishments.data.mapper.toDomain
+import com.namii.app.features.client.establishments.data.mapper.toEntity
+import com.namii.app.features.client.establishments.data.mapper.toEstablishment
+import com.namii.app.features.client.establishments.data.mapper.toProduct
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.establishments.domain.entities.EstablishmentCategory
 import com.namii.app.features.client.establishments.domain.entities.EstablishmentDetail
 import com.namii.app.features.client.establishments.domain.entities.MapBounds
 import com.namii.app.features.client.establishments.domain.repositories.EstablishmentRepository
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
+import java.io.IOException
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class EstablishmentRepositoryImpl @Inject constructor(
     private val apiService: EstablishmentApiService,
+    private val ratingFetcher: EstablishmentRatingFetcher,
+    private val localDataSource: EstablishmentLocalDataSource,
+    private val productLocalDataSource: ProductLocalDataSource,
     private val tokenProvider: TokenProvider,
     private val errorParser: ApiErrorParser
 ) : EstablishmentRepository {
@@ -20,72 +35,185 @@ class EstablishmentRepositoryImpl @Inject constructor(
     override suspend fun getEstablishments(
         category: EstablishmentCategory?
     ): Result<List<Establishment>> {
-        return try {
-            val response = apiService.getEstablishments(category = category?.apiKey)
-            Result.success(response.map { it.toDomain() })
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
-        }
+        return loadList(
+            fetch = { apiService.getEstablishments(category = category?.apiKey) },
+            localFilter = { it.matches(category, null, null) }
+        )
     }
 
     override suspend fun getPopularEstablishments(): Result<List<Establishment>> {
-        return try {
-            Result.success(apiService.getEstablishments().map { it.toDomain() })
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        return loadList(
+            fetch = { apiService.getEstablishments() },
+            localFilter = { true }
+        ).map { list ->
+            list.sortedWith(
+                compareByDescending<Establishment> { it.averageRating }
+                    .thenByDescending { it.ratingCount }
+            )
         }
     }
 
     override suspend fun searchEstablishments(
         query: String
     ): Result<List<Establishment>> {
-        return try {
-            val response = apiService.getEstablishments(
-                search = query.trim().takeIf { it.isNotEmpty() }
-            )
-            Result.success(response.map { it.toDomain() })
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
-        }
+        val cleaned = query.trim().takeIf { it.isNotEmpty() }
+        return loadList(
+            fetch = { apiService.getEstablishments(search = cleaned) },
+            localFilter = { it.matches(null, cleaned, null) }
+        )
     }
 
     override suspend fun getEstablishmentsInMap(
         bounds: MapBounds?,
         query: String?
     ): Result<List<Establishment>> {
-        return try {
-            val response = apiService.getEstablishments(
-                search = query?.trim()?.takeIf { it.isNotEmpty() },
-                minLat = bounds?.south,
-                maxLat = bounds?.north,
-                minLng = bounds?.west,
-                maxLng = bounds?.east
-            )
-            Result.success(response.map { it.toDomain() })
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
-        }
+        val cleaned = query?.trim()?.takeIf { it.isNotEmpty() }
+        return loadList(
+            fetch = {
+                apiService.getEstablishments(
+                    search = cleaned,
+                    minLat = bounds?.south,
+                    maxLat = bounds?.north,
+                    minLng = bounds?.west,
+                    maxLng = bounds?.east
+                )
+            },
+            localFilter = { it.matches(null, cleaned, bounds) }
+        )
     }
 
-    override suspend fun getEstablishmentDetail(
-        id: Int
-    ): Result<EstablishmentDetail> {
+    override suspend fun getEstablishmentDetail(id: Int): Result<EstablishmentDetail> {
         return try {
             val detail = apiService.getEstablishmentDetail(id).toDomain()
-            val summary = runCatching { apiService.getRating(id) }.getOrNull()
+
+            val summary = optional {
+                ratingFetcher.fetch(id, forceRefresh = true)
+            }
+
             val myStars = if (tokenProvider.getToken().isNullOrBlank()) {
                 null
             } else {
-                runCatching { apiService.getMyRating(id) }.getOrNull()?.stars
+                optional { apiService.getMyRating(id).stars }
             }
+
             val establishment = detail.establishment.copy(
                 averageRating = summary?.rating ?: detail.establishment.averageRating,
                 ratingCount = summary?.ratingCount ?: detail.establishment.ratingCount,
                 userRating = myStars
             )
-            Result.success(detail.copy(establishment = establishment))
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+            val result = detail.copy(establishment = establishment)
+
+            optional { cacheDetail(result) }
+
+            Result.success(result)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            recoverWithCache(e) { readCachedDetail(id) }
         }
+    }
+
+    private suspend fun loadList(
+        fetch: suspend () -> List<EstablishmentDto>,
+        localFilter: (Establishment) -> Boolean
+    ): Result<List<Establishment>> {
+        return try {
+            val dtos = fetch()
+
+            val cachedById = optional {
+                localDataSource.getAll().associateBy { it.id }
+            } ?: emptyMap()
+
+            val ratings = optional {
+                ratingFetcher.fetchAll(dtos.map { it.id })
+            } ?: emptyMap()
+
+            val list = dtos.map { dto ->
+                val rating = ratings[dto.id]
+                val cachedRow = cachedById[dto.id]
+                dto.toDomain().copy(
+                    averageRating = rating?.rating ?: cachedRow?.averageRating ?: 0.0,
+                    ratingCount = rating?.ratingCount ?: cachedRow?.ratingCount ?: 0
+                )
+            }
+
+            optional {
+                localDataSource.upsertAll(list.map { it.toEntity() })
+            }
+
+            Result.success(list)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            recoverWithCache(e) {
+                localDataSource.getAll()
+                    .map { it.toEstablishment() }
+                    .filter(localFilter)
+                    .ifEmpty { null }
+            }
+        }
+    }
+
+    private suspend fun <T> optional(block: suspend () -> T): T? {
+        return try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun <T> recoverWithCache(
+        error: Exception,
+        readCache: suspend () -> T?
+    ): Result<T> {
+        if (error.isRecoverableWithCache()) {
+            val cached = optional { readCache() }
+            if (cached != null) return Result.success(cached)
+        }
+        return Result.failure(Exception(errorParser.parse(error), error))
+    }
+
+    private suspend fun cacheDetail(detail: EstablishmentDetail) {
+        localDataSource.upsertAll(listOf(detail.establishment.toEntity()))
+        productLocalDataSource.replaceForEstablishment(
+            detail.establishment.id,
+            detail.products.map { it.toEntity() }
+        )
+    }
+
+    private suspend fun readCachedDetail(id: Int): EstablishmentDetail? {
+        val entity = localDataSource.getById(id) ?: return null
+        val products = productLocalDataSource.getByEstablishment(id).map { it.toProduct() }
+        return EstablishmentDetail(
+            establishment = entity.toEstablishment(),
+            products = products
+        )
+    }
+
+    private fun Exception.isRecoverableWithCache(): Boolean {
+        return when (this) {
+            is IOException -> true
+            is HttpException -> code() in 500..599 || code() == 408
+            else -> false
+        }
+    }
+
+    private fun Establishment.matches(
+        category: EstablishmentCategory?,
+        query: String?,
+        bounds: MapBounds?
+    ): Boolean {
+        if (category != null && this.category != category) return false
+        if (!query.isNullOrBlank()) {
+            val found = listOf(name, description.orEmpty(), address)
+                .any { it.contains(query, ignoreCase = true) }
+            if (!found) return false
+        }
+        if (bounds != null) {
+            val insideLat = latitude in bounds.south..bounds.north
+            val insideLng = longitude in bounds.west..bounds.east
+            if (!insideLat || !insideLng) return false
+        }
+        return true
     }
 }

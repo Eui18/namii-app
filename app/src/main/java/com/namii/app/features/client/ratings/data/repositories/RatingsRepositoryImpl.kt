@@ -1,14 +1,17 @@
 package com.namii.app.features.client.ratings.data.repositories
 
 import com.namii.app.core.network.ApiErrorParser
+import com.namii.app.features.client.establishments.data.datasources.remote.EstablishmentRatingFetcher
 import com.namii.app.features.client.ratings.data.datasources.remote.RateRequestDto
 import com.namii.app.features.client.ratings.data.datasources.remote.RatingsApiService
 import com.namii.app.features.client.ratings.domain.repositories.RatingSummary
 import com.namii.app.features.client.ratings.domain.repositories.RatingsRepository
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 class RatingsRepositoryImpl @Inject constructor(
     private val apiService: RatingsApiService,
+    private val ratingFetcher: EstablishmentRatingFetcher,
     private val errorParser: ApiErrorParser
 ) : RatingsRepository {
 
@@ -22,6 +25,7 @@ class RatingsRepositoryImpl @Inject constructor(
                 establishmentId = establishmentId,
                 body = RateRequestDto(stars = coerced)
             )
+            ratingFetcher.invalidate(establishmentId)
             Result.success(
                 RatingSummary(
                     averageRating = response.rating ?: 0.0,
@@ -30,6 +34,7 @@ class RatingsRepositoryImpl @Inject constructor(
                 )
             )
         } catch (t: Throwable) {
+            if (t is CancellationException) throw t
             Result.failure(Exception(errorParser.parse(t)))
         }
     }

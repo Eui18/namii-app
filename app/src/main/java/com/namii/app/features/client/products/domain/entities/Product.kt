@@ -4,17 +4,17 @@ enum class ProductCategory(
     val apiKey: String,
     val displayName: String
 ) {
-    BEBIDAS("Bebidas", "Bebidas"),
-    ALIMENTOS("Alimentos", "Alimentos"),
-    POSTRES("Postres", "Postres"),
-    ANTOJITOS("Antojitos", "Antojitos");
+    BEBIDAS("BEBIDAS", "Bebidas"),
+    ALIMENTOS("ALIMENTOS", "Alimentos"),
+    POSTRES("POSTRES", "Postres"),
+    ANTOJITOS("ANTOJITOS", "Antojitos");
 
     companion object {
         fun fromRaw(raw: String?): ProductCategory {
             if (raw.isNullOrBlank()) return ALIMENTOS
             return entries.firstOrNull {
                 it.name.equals(raw.trim(), ignoreCase = true) ||
-                    it.apiKey.equals(raw.trim(), ignoreCase = true)
+                        it.apiKey.equals(raw.trim(), ignoreCase = true)
             } ?: ALIMENTOS
         }
     }

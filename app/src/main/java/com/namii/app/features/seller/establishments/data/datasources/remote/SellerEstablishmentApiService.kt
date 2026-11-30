@@ -23,7 +23,8 @@ data class CreateSellerEstablishmentRequestDto(
     val phone: String,
     val address: String,
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
+    val coverPhotoUrl: String? = null
 )
 
 @Serializable
@@ -34,7 +35,8 @@ data class UpdateSellerEstablishmentRequestDto(
     val phone: String,
     val address: String,
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
+    val coverPhotoUrl: String? = null
 )
 
 @Serializable
