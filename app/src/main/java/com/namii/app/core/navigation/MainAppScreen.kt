@@ -6,6 +6,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,12 +43,24 @@ fun MainAppScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        mainAppViewModel.sessionExpired.collect {
+            showMessage("Tu sesión expiró. Inicia sesión de nuevo.")
+            val route = navController.currentBackStackEntry?.destination?.route
+            if (route != null && route.startsWith("seller/")) {
+                navController.navigate(AppRoutes.WELCOME_ROLE) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                }
+            }
+        }
+    }
+
     val showBottomBar = currentRoute == ClientRoutes.HOME ||
-        currentRoute == ClientRoutes.CATEGORY_LIST ||
-        currentRoute == ClientRoutes.POPULAR ||
-        currentRoute == ClientRoutes.SEARCH ||
-        currentRoute == ClientRoutes.MAP_PATTERN ||
-        currentRoute == ClientRoutes.FAVORITES
+            currentRoute == ClientRoutes.CATEGORY_LIST ||
+            currentRoute == ClientRoutes.POPULAR ||
+            currentRoute == ClientRoutes.SEARCH ||
+            currentRoute == ClientRoutes.MAP_PATTERN ||
+            currentRoute == ClientRoutes.FAVORITES
 
     val startDestination = remember {
         if (mainAppViewModel.isSellerLoggedIn) {

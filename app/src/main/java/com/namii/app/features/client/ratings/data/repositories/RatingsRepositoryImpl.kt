@@ -24,9 +24,9 @@ class RatingsRepositoryImpl @Inject constructor(
             )
             Result.success(
                 RatingSummary(
-                    averageRating = response.averageRating,
+                    averageRating = response.rating ?: 0.0,
                     ratingCount = response.ratingCount,
-                    userRating = response.userRating
+                    userRating = coerced
                 )
             )
         } catch (t: Throwable) {

@@ -1,15 +1,12 @@
-
 package com.namii.app.features.seller.establishments.data.repositories
 
 import com.namii.app.core.network.ApiErrorParser
 import com.namii.app.features.seller.establishments.data.datasources.remote.CreateSellerEstablishmentRequestDto
 import com.namii.app.features.seller.establishments.data.datasources.remote.SellerEstablishmentApiService
-import com.namii.app.features.seller.establishments.data.datasources.remote.UpdateManualStatusRequestDto
 import com.namii.app.features.seller.establishments.data.datasources.remote.UpdateSellerEstablishmentRequestDto
 import com.namii.app.features.seller.establishments.data.mapper.toDomain
 import com.namii.app.features.seller.establishments.data.mapper.toRequestDto
 import com.namii.app.features.seller.establishments.domain.entities.CreateEstablishmentInput
-import com.namii.app.features.seller.establishments.domain.entities.ManualStatusOverride
 import com.namii.app.features.seller.establishments.domain.entities.SellerEstablishment
 import com.namii.app.features.seller.establishments.domain.entities.UpdateEstablishmentInput
 import com.namii.app.features.seller.establishments.domain.repositories.SellerEstablishmentRepository
@@ -23,20 +20,13 @@ class SellerEstablishmentRepositoryImpl @Inject constructor(
 
     override suspend fun getMyEstablishment(): Result<SellerEstablishment?> {
         return try {
-            val dto = apiService.getMyEstablishment()
-            Result.success(dto.toDomain())
+            Result.success(apiService.getMyEstablishment().toDomain())
         } catch (http: HttpException) {
-            if (http.code() == 404) {
-                val rawBody = runCatching {
-                    http.response()?.errorBody()?.string()
-                }.getOrNull().orEmpty()
-
-                if (!rawBody.contains("Ruta no encontrada", ignoreCase = true)) {
-                    return Result.success(null)
-                }
+            if (http.isMissingEstablishment()) {
+                Result.success(null)
+            } else {
+                Result.failure(Exception(errorParser.parse(http)))
             }
-
-            Result.failure(Exception(errorParser.parse(http)))
         } catch (t: Throwable) {
             Result.failure(Exception(errorParser.parse(t)))
         }
@@ -50,24 +40,15 @@ class SellerEstablishmentRepositoryImpl @Inject constructor(
                 CreateSellerEstablishmentRequestDto(
                     name = input.name.trim(),
                     category = input.category.apiKey,
-                    description = input.description?.trim()?.takeIf { it.isNotEmpty() },
+                    description = input.description?.trim().orEmpty(),
                     phone = input.phone.trim(),
                     address = input.address.trim(),
                     latitude = input.latitude,
-                    longitude = input.longitude,
-                    businessHours = input.businessHours.map { it.toRequestDto() }
+                    longitude = input.longitude
                 )
             )
-
-            // La API actual guarda los horarios mediante una ruta independiente.
-            apiService.setMyEstablishmentHours(
-                input.businessHours.map { it.toRequestDto() }
-            )
-
-            // Recuperamos el negocio con sus horarios actualizados.
-            val updatedDto = apiService.getMyEstablishment()
-
-            Result.success(updatedDto.toDomain())
+            apiService.setMyEstablishmentHours(input.businessHours.map { it.toRequestDto() })
+            Result.success(apiService.getMyEstablishment().toDomain())
         } catch (t: Throwable) {
             Result.failure(Exception(errorParser.parse(t)))
         }
@@ -79,48 +60,29 @@ class SellerEstablishmentRepositoryImpl @Inject constructor(
     ): Result<SellerEstablishment> {
         return try {
             apiService.updateEstablishment(
-                body = UpdateSellerEstablishmentRequestDto(
+                UpdateSellerEstablishmentRequestDto(
                     name = input.name.trim(),
                     category = input.category.apiKey,
-                    description = input.description?.trim()?.takeIf { it.isNotEmpty() },
+                    // Cadena vacía: la API la guarda como null y así se puede borrar la descripción.
+                    description = input.description?.trim().orEmpty(),
                     phone = input.phone.trim(),
                     address = input.address.trim(),
                     latitude = input.latitude,
-                    longitude = input.longitude,
-                    removeCoverPhoto = input.removeCoverPhoto,
-                    businessHours = input.businessHours.map { it.toRequestDto() }
+                    longitude = input.longitude
                 )
             )
-
-            // Los horarios se actualizan por separado.
-            apiService.setMyEstablishmentHours(
-                input.businessHours.map { it.toRequestDto() }
-            )
-
-            val updatedDto = apiService.getMyEstablishment()
-
-            Result.success(updatedDto.toDomain())
+            apiService.setMyEstablishmentHours(input.businessHours.map { it.toRequestDto() })
+            Result.success(apiService.getMyEstablishment().toDomain())
         } catch (t: Throwable) {
             Result.failure(Exception(errorParser.parse(t)))
         }
     }
 
-    override suspend fun updateManualStatus(
-        id: Int,
-        status: ManualStatusOverride
-    ): Result<SellerEstablishment> {
-        return try {
-            apiService.updateManualStatus(
-                body = UpdateManualStatusRequestDto(
-                    manualStatus = status.apiKey
-                )
-            )
-
-            val updatedDto = apiService.getMyEstablishment()
-
-            Result.success(updatedDto.toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
-        }
+    // 404 con el mensaje del servicio = el vendedor aún no registra su negocio.
+    // El 404 "Ruta no encontrada" (URL base mal configurada) sí es un error.
+    private fun HttpException.isMissingEstablishment(): Boolean {
+        if (code() != 404) return false
+        val body = runCatching { response()?.errorBody()?.string() }.getOrNull().orEmpty()
+        return !body.contains("Ruta no encontrada", ignoreCase = true)
     }
 }

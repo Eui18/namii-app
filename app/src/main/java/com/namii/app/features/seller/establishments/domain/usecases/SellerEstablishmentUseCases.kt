@@ -1,7 +1,6 @@
 package com.namii.app.features.seller.establishments.domain.usecases
 
 import com.namii.app.features.seller.establishments.domain.entities.CreateEstablishmentInput
-import com.namii.app.features.seller.establishments.domain.entities.ManualStatusOverride
 import com.namii.app.features.seller.establishments.domain.entities.SellerEstablishment
 import com.namii.app.features.seller.establishments.domain.entities.SellerEstablishmentValidators
 import com.namii.app.features.seller.establishments.domain.entities.UpdateEstablishmentInput
@@ -63,16 +62,5 @@ class UpdateEstablishmentUseCase @Inject constructor(
             return Result.failure(IllegalArgumentException(it))
         }
         return repository.updateEstablishment(id, input)
-    }
-}
-
-class ToggleEstablishmentManualStatusUseCase @Inject constructor(
-    private val repository: SellerEstablishmentRepository
-) {
-    suspend operator fun invoke(
-        establishmentId: Int,
-        targetStatus: ManualStatusOverride
-    ): Result<SellerEstablishment> {
-        return repository.updateManualStatus(establishmentId, targetStatus)
     }
 }

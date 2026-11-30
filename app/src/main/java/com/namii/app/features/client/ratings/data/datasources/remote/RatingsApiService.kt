@@ -1,18 +1,19 @@
 package com.namii.app.features.client.ratings.data.datasources.remote
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.PUT
 import retrofit2.http.Path
 
+@Serializable
 data class RateRequestDto(
-    @SerializedName("stars") val stars: Int
+    val stars: Int
 )
 
+@Serializable
 data class RatingSummaryDto(
-    @SerializedName(value = "averageRating", alternate = ["average_rating"]) val averageRating: Double,
-    @SerializedName(value = "ratingCount", alternate = ["rating_count"]) val ratingCount: Int,
-    @SerializedName(value = "userRating", alternate = ["user_rating", "stars"]) val userRating: Int
+    val rating: Double? = null,
+    val ratingCount: Int = 0
 )
 
 interface RatingsApiService {

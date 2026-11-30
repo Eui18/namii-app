@@ -1,5 +1,6 @@
 package com.namii.app.features.auth.di
 
+import com.namii.app.core.network.SessionInvalidator
 import com.namii.app.core.network.TokenProvider
 import com.namii.app.features.auth.data.datasources.local.TokenPreferencesDataSource
 import com.namii.app.features.auth.data.datasources.remote.AuthApiService
@@ -20,6 +21,10 @@ abstract class AuthModule {
     @Binds
     @Singleton
     abstract fun bindTokenProvider(impl: TokenPreferencesDataSource): TokenProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindSessionInvalidator(impl: TokenPreferencesDataSource): SessionInvalidator
 
     @Binds
     @Singleton
