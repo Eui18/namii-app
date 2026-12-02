@@ -16,6 +16,8 @@ class ProductLocalDataSourceImpl @Inject constructor(
     override suspend fun deleteByEstablishment(establishmentId: Int) =
         dao.deleteByEstablishment(establishmentId)
 
+    override suspend fun deleteOrphans() = dao.deleteOrphans()
+
     override suspend fun replaceForEstablishment(
         establishmentId: Int,
         items: List<ProductEntity>

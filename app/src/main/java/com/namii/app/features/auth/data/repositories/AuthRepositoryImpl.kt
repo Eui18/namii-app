@@ -11,6 +11,7 @@ import com.namii.app.features.auth.domain.repositories.AuthRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 class AuthRepositoryImpl @Inject constructor(
     private val apiService: AuthApiService,
@@ -66,8 +67,10 @@ class AuthRepositoryImpl @Inject constructor(
             val session = call().toDomain()
             localDataSource.saveSession(session)
             Result.success(session)
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 

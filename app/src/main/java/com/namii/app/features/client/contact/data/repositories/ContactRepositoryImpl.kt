@@ -26,8 +26,8 @@ class ContactRepositoryImpl @Inject constructor(
             Result.success(response.message.ifBlank { "Mensaje enviado correctamente" })
         } catch (e: CancellationException) {
             throw e
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 }

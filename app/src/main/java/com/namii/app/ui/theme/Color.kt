@@ -2,7 +2,7 @@ package com.namii.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Paleta principal Cliente & Gastronómica (Guía de diseño)
+// Paleta principal Cliente & Gastronómica
 val PureWhite = Color(0xFFFFFFFF)
 val SoftCreamBackground = Color(0xFFFDFAF8)
 val CacaoDark = Color(0xFF3E1A0F)
@@ -33,7 +33,7 @@ val ErrorSurface = Color(0xFFFDECEC)
 val AdvertenciaAmber = Color(0xFFE59A12)
 val AdvertenciaSurface = Color(0xFFFFF5DF)
 
-// 10 Colores de categorías principales
+// 10 colores de categorías principales
 val CatRestaurantes = Color(0xFFF57C00)
 val CatCafeterias = Color(0xFF8A4B2A)
 val CatTaquerias = Color(0xFFE5384F)

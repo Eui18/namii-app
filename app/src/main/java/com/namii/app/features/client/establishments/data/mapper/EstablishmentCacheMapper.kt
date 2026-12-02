@@ -11,7 +11,7 @@ import com.namii.app.features.client.products.domain.entities.ProductCategory
 private const val ENTRY_SEPARATOR = ";"
 private const val FIELD_SEPARATOR = "|"
 
-fun Establishment.toEntity(): EstablishmentEntity {
+fun Establishment.toEntity(cachedAt: Long = System.currentTimeMillis()): EstablishmentEntity {
     return EstablishmentEntity(
         id = id,
         name = name,
@@ -25,7 +25,8 @@ fun Establishment.toEntity(): EstablishmentEntity {
         isOpen = isOpen,
         averageRating = averageRating,
         ratingCount = ratingCount,
-        businessHours = encodeHours(businessHours)
+        businessHours = encodeHours(businessHours),
+        cachedAt = cachedAt
     )
 }
 

@@ -9,12 +9,11 @@ import com.namii.app.features.seller.products.data.media.PreparedPhoto
 import com.namii.app.features.seller.products.data.media.ProductPhotoPreparer
 import com.namii.app.features.seller.products.domain.entities.SellerProductFormInput
 import com.namii.app.features.seller.products.domain.repositories.SellerProductsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MultipartBody
 import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.util.Locale
@@ -30,16 +29,20 @@ class SellerProductsRepositoryImpl @Inject constructor(
     override suspend fun getMyProducts(establishmentId: Int): Result<List<Product>> {
         return try {
             Result.success(apiService.getMyProducts().map { it.toDomain() })
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
     override suspend fun getProductById(productId: Int): Result<Product> {
         return try {
             Result.success(apiService.getProductById(productId).toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
@@ -60,11 +63,13 @@ class SellerProductsRepositoryImpl @Inject constructor(
                 description = input.description?.trim()?.takeIf { it.isNotEmpty() }?.text(),
                 price = String.format(Locale.US, "%.2f", input.price).text(),
                 isAvailable = input.isAvailable.toString().text(),
-                photo = photo.toPart()
+                photo = photo.toMultipartPart()
             )
             Result.success(created.toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         } finally {
             prepared?.deleteIfTemporary()
         }
@@ -90,11 +95,13 @@ class SellerProductsRepositoryImpl @Inject constructor(
                 description = input.description.orEmpty().trim().text(),
                 price = String.format(Locale.US, "%.2f", input.price).text(),
                 isAvailable = input.isAvailable.toString().text(),
-                photo = photo?.toPart()
+                photo = photo?.toMultipartPart()
             )
             Result.success(updated.toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         } finally {
             prepared?.deleteIfTemporary()
         }
@@ -110,8 +117,10 @@ class SellerProductsRepositoryImpl @Inject constructor(
                 body = SellerProductAvailabilityRequestDto(isAvailable = isAvailable)
             )
             Result.success(updated.toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
@@ -119,22 +128,12 @@ class SellerProductsRepositoryImpl @Inject constructor(
         return try {
             apiService.deleteProduct(productId)
             Result.success(Unit)
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
     private fun String.text(): RequestBody = toRequestBody("text/plain".toMediaType())
-
-    private fun PreparedPhoto.toPart(): MultipartBody.Part {
-        return MultipartBody.Part.createFormData(
-            "photo",
-            file.name,
-            file.asRequestBody(mimeType.toMediaType())
-        )
-    }
-
-    private fun PreparedPhoto.deleteIfTemporary() {
-        if (isTemporary) file.delete()
-    }
 }

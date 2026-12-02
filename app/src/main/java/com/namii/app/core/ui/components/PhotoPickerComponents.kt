@@ -1,8 +1,7 @@
 package com.namii.app.core.ui.components
 
 import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -51,9 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
+import androidx.hilt.navigation.compose.hiltViewModel
 import coil.compose.AsyncImage
+import com.namii.app.core.hardware.camera.presentation.PhotoCaptureViewModel
 import com.namii.app.core.permissions.isPermissionPermanentlyDenied
 import com.namii.app.core.permissions.markPermissionsRequested
 import com.namii.app.core.permissions.openAppSettings
@@ -72,17 +71,13 @@ private enum class PendingPhotoSource {
     GALLERY
 }
 
-/**
- * Controlador reutilizable de Cámara + Galería con Vista Previa obligatoria antes de confirmar.
- * Maneja el rechazo del permiso de cámara (incluido el permanente, con acceso a Ajustes) y
- * elimina los archivos temporales que el usuario descarta.
- */
 @Composable
 fun rememberPhotoPickerController(
     onPhotoConfirmed: (localPath: String) -> Unit,
     onPermissionDenied: (String) -> Unit
 ): PhotoPickerController {
     val context = LocalContext.current
+    val captureViewModel: PhotoCaptureViewModel = hiltViewModel()
     var showSourceSheet by remember { mutableStateOf(false) }
     var showCameraSettingsDialog by remember { mutableStateOf(false) }
     var canRemoveOption by remember { mutableStateOf(false) }
@@ -97,24 +92,29 @@ fun rememberPhotoPickerController(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         val path = pendingCameraPath
-        if (success && path != null && File(path).length() > 0L) {
+        if (success && path != null && captureViewModel.isCaptureValid(path)) {
             pendingPreviewSource = PendingPhotoSource.CAMERA
             pendingPreviewPath = path
         } else if (path != null) {
-            File(path).delete()
+            captureViewModel.discard(path)
             pendingCameraPath = null
         }
     }
 
     fun launchCameraInternal() {
-        val outputFile = createPhotoCacheFile(context, "cam")
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            outputFile
-        )
-        pendingCameraPath = outputFile.absolutePath
-        takePictureLauncher.launch(uri)
+        val capture = captureViewModel.prepareCapture()
+        if (capture == null) {
+            onPermissionDenied("No se pudo preparar la cámara. Intenta de nuevo")
+            return
+        }
+        pendingCameraPath = capture.filePath
+        try {
+            takePictureLauncher.launch(Uri.parse(capture.uriString))
+        } catch (e: ActivityNotFoundException) {
+            captureViewModel.discard(capture.filePath)
+            pendingCameraPath = null
+            onPermissionDenied("No hay una aplicación de cámara disponible en este dispositivo")
+        }
     }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -133,23 +133,24 @@ fun rememberPhotoPickerController(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            val copied = copyUriToCacheFile(context, uri)
-            if (copied != null) {
-                pendingPreviewSource = PendingPhotoSource.GALLERY
-                pendingPreviewPath = copied
-            } else {
-                onPermissionDenied("No se pudo leer la imagen seleccionada")
+            captureViewModel.importFromGallery(uri.toString()) { result ->
+                result.fold(
+                    onSuccess = { copied ->
+                        pendingPreviewSource = PendingPhotoSource.GALLERY
+                        pendingPreviewPath = copied
+                    },
+                    onFailure = { onPermissionDenied("No se pudo leer la imagen seleccionada") }
+                )
             }
         }
     }
 
     fun startCamera() {
-        val hasCameraPermission = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.CAMERA
-        ) == PackageManager.PERMISSION_GRANTED
         when {
-            hasCameraPermission -> launchCameraInternal()
+            !captureViewModel.isCameraAvailable() -> {
+                onPermissionDenied("Este dispositivo no tiene cámara. Elige una imagen de la galería")
+            }
+            captureViewModel.hasCameraPermission() -> launchCameraInternal()
             context.isPermissionPermanentlyDenied(Manifest.permission.CAMERA) -> {
                 showCameraSettingsDialog = true
             }
@@ -167,7 +168,7 @@ fun rememberPhotoPickerController(
     }
 
     fun discardPreview(path: String) {
-        File(path).delete()
+        captureViewModel.discard(path)
         pendingPreviewPath = null
         pendingCameraPath = null
     }
@@ -224,6 +225,7 @@ fun rememberPhotoPickerController(
             localPhotoPath = previewPath,
             source = pendingPreviewSource,
             onConfirmUsePhoto = {
+                captureViewModel.confirm(previewPath)
                 pendingPreviewPath = null
                 pendingCameraPath = null
                 onPhotoConfirmed(previewPath)
@@ -476,21 +478,4 @@ private fun MandatoryPhotoPreviewDialog(
             }
         }
     }
-}
-
-private fun createPhotoCacheFile(context: Context, prefix: String): File {
-    val dir = File(context.cacheDir, "namii_photos").apply { mkdirs() }
-    return File(dir, "${prefix}_${System.currentTimeMillis()}.jpg")
-}
-
-private fun copyUriToCacheFile(context: Context, uri: Uri): String? {
-    return runCatching {
-        val target = createPhotoCacheFile(context, "gal")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            target.outputStream().use { output ->
-                input.copyTo(output)
-            }
-        }
-        target.takeIf { it.exists() && it.length() > 0L }?.absolutePath
-    }.getOrNull()
 }

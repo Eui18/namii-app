@@ -49,9 +49,10 @@ class FavoritesRepositoryImpl @Inject constructor(
             }
             _favoriteIdsFlow.value = list.map { it.id }.toSet()
             Result.success(list)
-        } catch (t: Throwable) {
-            if (t is CancellationException) throw t
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
@@ -73,9 +74,10 @@ class FavoritesRepositoryImpl @Inject constructor(
                 _favoriteIdsFlow.value - establishmentId
             }
             Result.success(nowFavorite)
-        } catch (t: Throwable) {
-            if (t is CancellationException) throw t
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 

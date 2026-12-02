@@ -2,10 +2,14 @@ package com.namii.app.features.seller.establishments.data.datasources.remote
 
 import com.namii.app.features.client.establishments.data.datasources.remote.BusinessHourDto
 import kotlinx.serialization.Serializable
+import okhttp3.MultipartBody
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 
 @Serializable
 data class SellerBusinessHourRequestDto(
@@ -23,8 +27,7 @@ data class CreateSellerEstablishmentRequestDto(
     val phone: String,
     val address: String,
     val latitude: Double,
-    val longitude: Double,
-    val coverPhotoUrl: String? = null
+    val longitude: Double
 )
 
 @Serializable
@@ -35,8 +38,7 @@ data class UpdateSellerEstablishmentRequestDto(
     val phone: String,
     val address: String,
     val latitude: Double,
-    val longitude: Double,
-    val coverPhotoUrl: String? = null
+    val longitude: Double
 )
 
 @Serializable
@@ -73,6 +75,15 @@ interface SellerEstablishmentApiService {
     suspend fun updateEstablishment(
         @Body body: UpdateSellerEstablishmentRequestDto
     ): SellerEstablishmentDto
+
+    @Multipart
+    @PUT("establishments/my-establishment/cover-photo")
+    suspend fun uploadCoverPhoto(
+        @Part photo: MultipartBody.Part
+    ): SellerEstablishmentDto
+
+    @DELETE("establishments/my-establishment/cover-photo")
+    suspend fun removeCoverPhoto(): SellerEstablishmentDto
 
     @PUT("establishments/my-establishment/hours")
     suspend fun setMyEstablishmentHours(

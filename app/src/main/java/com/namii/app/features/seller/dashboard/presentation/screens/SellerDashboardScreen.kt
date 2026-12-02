@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.RestaurantMenu
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Star
@@ -126,6 +127,7 @@ fun SellerEntryResolverScreen(
 fun SellerDashboardScreen(
     onOpenMenu: (establishmentId: Int) -> Unit,
     onOpenEditEstablishment: () -> Unit,
+    onOpenMessages: () -> Unit,
     onLoggedOut: () -> Unit,
     onShowMessage: (String) -> Unit,
     viewModel: SellerDashboardViewModel = hiltViewModel()
@@ -358,6 +360,15 @@ fun SellerDashboardScreen(
                         title = "Administrar menú",
                         subtitle = "Agrega, edita o marca productos como agotados",
                         onClick = { onOpenMenu(est.id) }
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    DashboardActionCard(
+                        icon = Icons.Rounded.Email,
+                        title = "Mensajes recibidos",
+                        subtitle = "Consulta lo que te escriben los clientes desde Contáctame",
+                        onClick = onOpenMessages
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))

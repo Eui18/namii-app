@@ -338,14 +338,6 @@ fun EstablishmentDetailScreen(
                                 }
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Contáctame: llamar, correo y WhatsApp mediante Intents
-                        EstablishmentContactSection(
-                            establishment = est,
-                            onShowMessage = onShowMessage
-                        )
                     }
                 }
 
@@ -473,6 +465,17 @@ fun EstablishmentDetailScreen(
                             )
                         }
                     }
+                }
+
+                // Contáctame: última sección de la pantalla, después de las calificaciones
+                item {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    EstablishmentContactSection(
+                        establishment = est,
+                        onShowMessage = onShowMessage,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }

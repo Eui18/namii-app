@@ -16,6 +16,9 @@ abstract class ProductDao {
     @Query("DELETE FROM products WHERE establishmentId = :establishmentId")
     abstract suspend fun deleteByEstablishment(establishmentId: Int)
 
+    @Query("DELETE FROM products WHERE establishmentId NOT IN (SELECT id FROM establishments)")
+    abstract suspend fun deleteOrphans()
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     abstract suspend fun upsertAll(items: List<ProductEntity>)
 

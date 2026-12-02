@@ -33,9 +33,10 @@ class RatingsRepositoryImpl @Inject constructor(
                     userRating = coerced
                 )
             )
-        } catch (t: Throwable) {
-            if (t is CancellationException) throw t
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 }

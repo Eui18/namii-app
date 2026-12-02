@@ -63,6 +63,7 @@ fun MainAppScreen(
                 navController.navigate(AppRoutes.WELCOME_ROLE) {
                     popUpTo(navController.graph.id) { inclusive = true }
                 }
+                navController.navigate(SellerRoutes.LOGIN)
             }
         }
     }

@@ -22,6 +22,9 @@ abstract class EstablishmentDao {
     @Query("DELETE FROM establishments")
     abstract suspend fun clear()
 
+    @Query("DELETE FROM establishments WHERE cachedAt < :minCachedAt")
+    abstract suspend fun deleteCachedBefore(minCachedAt: Long)
+
     @Transaction
     open suspend fun replaceAll(items: List<EstablishmentEntity>) {
         clear()

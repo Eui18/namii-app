@@ -6,6 +6,9 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import dagger.hilt.android.qualifiers.ApplicationContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,7 +17,19 @@ class PreparedPhoto(
     val file: File,
     val mimeType: String,
     val isTemporary: Boolean
-)
+) {
+    fun toMultipartPart(partName: String = "photo"): MultipartBody.Part {
+        return MultipartBody.Part.createFormData(
+            partName,
+            file.name,
+            file.asRequestBody(mimeType.toMediaType())
+        )
+    }
+
+    fun deleteIfTemporary() {
+        if (isTemporary) file.delete()
+    }
+}
 
 @Singleton
 class ProductPhotoPreparer @Inject constructor(

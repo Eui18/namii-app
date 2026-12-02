@@ -56,6 +56,7 @@ import com.namii.app.ui.theme.TextoMuted
 import com.namii.app.ui.theme.TextoPrincipal
 import com.namii.app.ui.theme.TextoSecundario
 import java.util.Locale
+import com.namii.app.ui.theme.InputBackground
 
 @Composable
 fun EstablishmentCoverVisual(
@@ -470,7 +471,7 @@ fun ProductMenuCard(
 
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = if (isSoldOut) InputCardMutedColor else PureWhite,
+        color = if (isSoldOut) InputBackground else PureWhite,
         border = BorderStroke(1.dp, BorderLight),
         modifier = modifier
     ) {
@@ -492,7 +493,11 @@ fun ProductMenuCard(
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = if (isSoldOut) ErrorSurface else PureWhite.copy(alpha = 0.92f),
-                    border = if (isSoldOut) BorderStroke(0.8.dp, ErrorRed) else null,
+                    border = if (isSoldOut) {
+                        BorderStroke(0.8.dp, ErrorRed)
+                    } else {
+                        null
+                    },
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp)
@@ -506,12 +511,17 @@ fun ProductMenuCard(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSoldOut) ErrorRed else CacaoDark,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(
+                            horizontal = 8.dp,
+                            vertical = 3.dp
+                        )
                     )
                 }
             }
 
-            Column(modifier = Modifier.padding(10.dp)) {
+            Column(
+                modifier = Modifier.padding(10.dp)
+            ) {
                 Text(
                     text = product.name,
                     fontSize = 13.sp,
@@ -520,28 +530,37 @@ fun ProductMenuCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!product.description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = product.description,
-                        fontSize = 10.sp,
-                        color = TextoMuted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                // Reservamos dos líneas para mantener la misma altura.
+                Text(
+                    text = product.description.orEmpty(),
+                    fontSize = 10.sp,
+                    color = TextoMuted,
+                    minLines = 2,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
                 Spacer(modifier = Modifier.height(6.dp))
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = String.format(Locale.US, "$%.2f", product.price),
+                        text = String.format(
+                            Locale.US,
+                            "$%.2f",
+                            product.price
+                        ),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         color = if (isSoldOut) TextoMuted else CacaoDark
                     )
+
                     if (isSoldOut) {
                         Text(
                             text = stringResource(R.string.product_unavailable),
@@ -555,5 +574,3 @@ fun ProductMenuCard(
         }
     }
 }
-
-private val InputCardMutedColor = androidx.compose.ui.graphics.Color(0xFFFAF6F4)

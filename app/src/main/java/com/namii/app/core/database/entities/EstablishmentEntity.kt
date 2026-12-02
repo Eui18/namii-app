@@ -1,5 +1,6 @@
 package com.namii.app.core.database.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -17,5 +18,6 @@ data class EstablishmentEntity(
     val isOpen: Boolean,
     val averageRating: Double,
     val ratingCount: Int,
-    val businessHours: String
+    val businessHours: String,
+    @ColumnInfo(defaultValue = "0") val cachedAt: Long = 0L
 )

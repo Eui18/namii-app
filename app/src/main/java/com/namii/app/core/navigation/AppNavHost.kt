@@ -31,6 +31,7 @@ import com.namii.app.features.seller.establishments.presentation.screens.SellerE
 import com.namii.app.features.seller.establishments.presentation.screens.SellerOnboardingLocationScreen
 import com.namii.app.features.seller.establishments.presentation.viewmodels.SellerEditEstablishmentViewModel
 import com.namii.app.features.seller.establishments.presentation.viewmodels.SellerOnboardingViewModel
+import com.namii.app.features.seller.messages.presentation.screens.SellerMessagesScreen
 import com.namii.app.features.seller.products.presentation.screens.SellerProductFormScreen
 import com.namii.app.features.seller.products.presentation.screens.SellerProductsScreen
 
@@ -290,11 +291,19 @@ fun AppNavHost(
             SellerDashboardScreen(
                 onOpenMenu = { estId -> navController.navigate(SellerRoutes.productsRoute(estId)) },
                 onOpenEditEstablishment = { navController.navigate(SellerRoutes.EDIT_GRAPH) },
+                onOpenMessages = { navController.navigate(SellerRoutes.MESSAGES) },
                 onLoggedOut = {
                     navController.navigate(AppRoutes.WELCOME_ROLE) {
                         popUpTo(navController.graph.id) { inclusive = true }
                     }
                 },
+                onShowMessage = onShowMessage
+            )
+        }
+
+        composable(SellerRoutes.MESSAGES) {
+            SellerMessagesScreen(
+                onBack = { navController.popBackStack() },
                 onShowMessage = onShowMessage
             )
         }

@@ -16,5 +16,9 @@ class EstablishmentLocalDataSourceImpl @Inject constructor(
 
     override suspend fun upsertAll(items: List<EstablishmentEntity>) = dao.upsertAll(items)
 
+    override suspend fun replaceAll(items: List<EstablishmentEntity>) = dao.replaceAll(items)
+
+    override suspend fun deleteCachedBefore(minCachedAt: Long) = dao.deleteCachedBefore(minCachedAt)
+
     override suspend fun clear() = dao.clear()
 }

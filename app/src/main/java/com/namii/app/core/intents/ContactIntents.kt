@@ -25,7 +25,7 @@ object ContactIntents {
 
     fun whatsApp(context: Context, phone: String, message: String): Boolean {
         val digits = phone.filter { it.isDigit() }
-        if (digits.isBlank()) return false
+        if (digits.length !in MIN_WHATSAPP_DIGITS..MAX_WHATSAPP_DIGITS) return false
         // Los números nacionales de 10 dígitos se completan con la lada de México.
         val international = if (digits.length == MEXICO_LOCAL_LENGTH) "52$digits" else digits
         val uri = Uri.parse("https://wa.me/$international?text=${Uri.encode(message)}")
@@ -44,4 +44,6 @@ object ContactIntents {
     }
 
     private const val MEXICO_LOCAL_LENGTH = 10
+    private const val MIN_WHATSAPP_DIGITS = 10
+    private const val MAX_WHATSAPP_DIGITS = 15
 }

@@ -44,7 +44,8 @@ class EstablishmentRepositoryImpl @Inject constructor(
     override suspend fun getPopularEstablishments(): Result<List<Establishment>> {
         return loadList(
             fetch = { apiService.getEstablishments() },
-            localFilter = { true }
+            localFilter = { true },
+            isCompleteSnapshot = true
         ).map { list ->
             list.sortedWith(
                 compareByDescending<Establishment> { it.averageRating }
@@ -114,7 +115,8 @@ class EstablishmentRepositoryImpl @Inject constructor(
 
     private suspend fun loadList(
         fetch: suspend () -> List<EstablishmentDto>,
-        localFilter: (Establishment) -> Boolean
+        localFilter: (Establishment) -> Boolean,
+        isCompleteSnapshot: Boolean = false
     ): Result<List<Establishment>> {
         return try {
             val dtos = fetch()
@@ -137,7 +139,15 @@ class EstablishmentRepositoryImpl @Inject constructor(
             }
 
             optional {
-                localDataSource.upsertAll(list.map { it.toEntity() })
+                val now = System.currentTimeMillis()
+                val entities = list.map { it.toEntity(cachedAt = now) }
+                if (isCompleteSnapshot) {
+                    // El listado completo es la verdad del servidor: lo borrado allá se borra aquí.
+                    localDataSource.replaceAll(entities)
+                } else {
+                    localDataSource.upsertAll(entities)
+                }
+                purgeExpiredCache(now)
             }
 
             Result.success(list)
@@ -173,6 +183,13 @@ class EstablishmentRepositoryImpl @Inject constructor(
         return Result.failure(Exception(errorParser.parse(error), error))
     }
 
+    // Política de caché: los registros no refrescados en CACHE_MAX_AGE_MS se eliminan,
+    // junto con los productos que se quedan sin establecimiento.
+    private suspend fun purgeExpiredCache(now: Long) {
+        localDataSource.deleteCachedBefore(now - CACHE_MAX_AGE_MS)
+        productLocalDataSource.deleteOrphans()
+    }
+
     private suspend fun cacheDetail(detail: EstablishmentDetail) {
         localDataSource.upsertAll(listOf(detail.establishment.toEntity()))
         productLocalDataSource.replaceForEstablishment(
@@ -188,6 +205,10 @@ class EstablishmentRepositoryImpl @Inject constructor(
             establishment = entity.toEstablishment(),
             products = products
         )
+    }
+
+    private companion object {
+        const val CACHE_MAX_AGE_MS = 7L * 24L * 60L * 60L * 1000L
     }
 
     private fun Exception.isRecoverableWithCache(): Boolean {

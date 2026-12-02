@@ -27,7 +27,9 @@ object DatabaseModule {
             context,
             NamiiDatabase::class.java,
             "namii.db"
-        ).build()
+        )
+            .addMigrations(NamiiDatabase.MIGRATION_1_2)
+            .build()
     }
 
     @Provides

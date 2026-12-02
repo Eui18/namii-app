@@ -78,6 +78,7 @@ object SellerRoutes {
     const val ONBOARDING_STEP_3 = "seller/onboarding/cover_hours"
 
     const val DASHBOARD = "seller/dashboard"
+    const val MESSAGES = "seller/messages"
     const val PRODUCTS = "seller/products/{establishmentId}"
     const val PRODUCT_FORM = "seller/products/{establishmentId}/form?productId={productId}"
 
