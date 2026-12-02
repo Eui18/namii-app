@@ -7,6 +7,7 @@ import com.namii.app.features.client.establishments.domain.entities.Establishmen
 import com.namii.app.features.client.establishments.domain.entities.MapBounds
 import com.namii.app.features.client.map.domain.repositories.ClientMapRepository
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 
 class ClientMapRepositoryImpl @Inject constructor(
     private val apiService: EstablishmentApiService,
@@ -26,8 +27,10 @@ class ClientMapRepositoryImpl @Inject constructor(
                 maxLng = bounds?.east
             )
             Result.success(response.map { it.toDomain() })
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 }

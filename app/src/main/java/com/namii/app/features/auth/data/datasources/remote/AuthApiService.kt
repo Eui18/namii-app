@@ -1,31 +1,35 @@
 package com.namii.app.features.auth.data.datasources.remote
 
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.POST
 
+@Serializable
 data class LoginRequestDto(
-    @SerializedName("email") val email: String,
-    @SerializedName("password") val password: String
+    val email: String,
+    val password: String
 )
 
+@Serializable
 data class RegisterRequestDto(
-    @SerializedName("name") val name: String,
-    @SerializedName("email") val email: String,
-    @SerializedName("password") val password: String,
-    @SerializedName("confirmPassword") val confirmPassword: String
+    val name: String,
+    val email: String,
+    val password: String,
+    val confirmPassword: String
 )
 
+@Serializable
 data class UserResponseDto(
-    @SerializedName("id") val id: Int,
-    @SerializedName("name") val name: String,
-    @SerializedName("email") val email: String,
-    @SerializedName("role") val role: String
+    val id: Int,
+    val name: String,
+    val email: String,
+    val role: String
 )
 
+@Serializable
 data class AuthResponseDto(
-    @SerializedName("token") val token: String,
-    @SerializedName("user") val user: UserResponseDto
+    val token: String,
+    val user: UserResponseDto
 )
 
 interface AuthApiService {

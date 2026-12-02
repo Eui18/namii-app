@@ -3,7 +3,11 @@ package com.namii.app.features.client.map.presentation.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.namii.app.core.hardware.gps.domain.GpsRepository
+import com.namii.app.core.hardware.actuator.domain.usecases.CancelVibrationUseCase
+import com.namii.app.core.hardware.actuator.domain.usecases.VibrateErrorUseCase
+import com.namii.app.core.hardware.actuator.domain.usecases.VibrateSuccessUseCase
+import com.namii.app.core.hardware.gps.domain.usecases.GetCurrentLocationUseCase
+import com.namii.app.core.hardware.gps.domain.usecases.HasLocationPermissionUseCase
 import com.namii.app.features.auth.domain.usecases.ObserveSessionUseCase
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.establishments.domain.entities.MapBounds
@@ -47,10 +51,14 @@ data class ClientMapUiState(
 class ClientMapViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val getMapEstablishmentsUseCase: GetMapEstablishmentsUseCase,
-    private val gpsRepository: GpsRepository,
+    private val hasLocationPermissionUseCase: HasLocationPermissionUseCase,
+    private val getCurrentLocationUseCase: GetCurrentLocationUseCase,
     private val observeSessionUseCase: ObserveSessionUseCase,
     private val observeFavoriteIdsUseCase: ObserveFavoriteIdsUseCase,
-    private val toggleFavoriteUseCase: ToggleFavoriteUseCase
+    private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
+    private val vibrateSuccessUseCase: VibrateSuccessUseCase,
+    private val vibrateErrorUseCase: VibrateErrorUseCase,
+    private val cancelVibrationUseCase: CancelVibrationUseCase
 ) : ViewModel() {
 
     private val argLat: Double? = savedStateHandle.get<String>("lat")?.toDoubleOrNull()
@@ -77,7 +85,7 @@ class ClientMapViewModel @Inject constructor(
             } else {
                 null
             },
-            hasLocationPermission = gpsRepository.hasLocationPermission()
+            hasLocationPermission = hasLocationPermissionUseCase()
         )
     )
     val uiState: StateFlow<ClientMapUiState> = _uiState.asStateFlow()
@@ -86,7 +94,7 @@ class ClientMapViewModel @Inject constructor(
         get() = observeSessionUseCase().value != null
 
     init {
-        if (argLat == null && gpsRepository.hasLocationPermission()) {
+        if (argLat == null && hasLocationPermissionUseCase()) {
             centerOnCurrentDeviceLocation(animate = true)
         } else {
             loadEstablishments(bounds = null, query = null)
@@ -131,12 +139,12 @@ class ClientMapViewModel @Inject constructor(
     }
 
     fun onPermissionStatusRefreshed() {
-        val granted = gpsRepository.hasLocationPermission()
+        val granted = hasLocationPermissionUseCase()
         _uiState.update { it.copy(hasLocationPermission = granted) }
     }
 
     fun onRequestLocationClick() {
-        if (gpsRepository.hasLocationPermission()) {
+        if (hasLocationPermissionUseCase()) {
             centerOnCurrentDeviceLocation(animate = true)
         } else {
             _uiState.update { it.copy(showPermissionSheet = true) }
@@ -161,7 +169,7 @@ class ClientMapViewModel @Inject constructor(
 
     fun centerOnCurrentDeviceLocation(animate: Boolean) {
         viewModelScope.launch {
-            gpsRepository.getSingleLocation().fold(
+            getCurrentLocationUseCase().fold(
                 onSuccess = { loc ->
                     _uiState.update { state ->
                         state.copy(
@@ -246,9 +254,18 @@ class ClientMapViewModel @Inject constructor(
 
     fun toggleFavorite(establishmentId: Int, onError: (String) -> Unit) {
         viewModelScope.launch {
-            toggleFavoriteUseCase(establishmentId).onFailure { err ->
-                onError(err.message ?: "No se pudo actualizar favoritos")
-            }
+            toggleFavoriteUseCase(establishmentId).fold(
+                onSuccess = { vibrateSuccessUseCase() },
+                onFailure = { err ->
+                    vibrateErrorUseCase()
+                    onError(err.message ?: "No se pudo actualizar favoritos")
+                }
+            )
         }
+    }
+
+    override fun onCleared() {
+        cancelVibrationUseCase()
+        super.onCleared()
     }
 }

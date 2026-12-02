@@ -3,10 +3,8 @@ package com.namii.app.features.seller.dashboard.presentation.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.namii.app.features.auth.domain.usecases.LogoutClientUseCase
-import com.namii.app.features.seller.establishments.domain.entities.ManualStatusOverride
 import com.namii.app.features.seller.establishments.domain.entities.SellerEstablishment
 import com.namii.app.features.seller.establishments.domain.usecases.GetMyEstablishmentUseCase
-import com.namii.app.features.seller.establishments.domain.usecases.ToggleEstablishmentManualStatusUseCase
 import com.namii.app.features.seller.ratings.domain.BuildSellerRatingSummaryUseCase
 import com.namii.app.features.seller.ratings.domain.SellerRatingSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -67,14 +65,12 @@ data class SellerDashboardUiState(
     val establishment: SellerEstablishment? = null,
     val ratingSummary: SellerRatingSummary? = null,
     val isLoading: Boolean = true,
-    val isTogglingStatus: Boolean = false,
     val errorMessage: String? = null
 )
 
 @HiltViewModel
 class SellerDashboardViewModel @Inject constructor(
     private val getMyEstablishmentUseCase: GetMyEstablishmentUseCase,
-    private val toggleManualStatusUseCase: ToggleEstablishmentManualStatusUseCase,
     private val buildRatingSummaryUseCase: BuildSellerRatingSummaryUseCase,
     private val logoutUseCase: LogoutClientUseCase
 ) : ViewModel() {
@@ -107,51 +103,6 @@ class SellerDashboardViewModel @Inject constructor(
                             errorMessage = err.message ?: "No se pudo cargar tu panel"
                         )
                     }
-                }
-            )
-        }
-    }
-
-    fun toggleOpenClosed(targetOpen: Boolean, onError: (String) -> Unit) {
-        val current = _uiState.value.establishment ?: return
-        val nextManual = if (targetOpen) ManualStatusOverride.OPEN else ManualStatusOverride.CLOSED
-        viewModelScope.launch {
-            _uiState.update { it.copy(isTogglingStatus = true) }
-            toggleManualStatusUseCase(current.id, nextManual).fold(
-                onSuccess = { updated ->
-                    _uiState.update {
-                        it.copy(
-                            establishment = updated,
-                            ratingSummary = buildRatingSummaryUseCase(updated),
-                            isTogglingStatus = false
-                        )
-                    }
-                },
-                onFailure = { err ->
-                    _uiState.update { it.copy(isTogglingStatus = false) }
-                    onError(err.message ?: "No se pudo actualizar el estado de apertura")
-                }
-            )
-        }
-    }
-
-    fun restoreAutomaticSchedule(onError: (String) -> Unit) {
-        val current = _uiState.value.establishment ?: return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isTogglingStatus = true) }
-            toggleManualStatusUseCase(current.id, ManualStatusOverride.NONE).fold(
-                onSuccess = { updated ->
-                    _uiState.update {
-                        it.copy(
-                            establishment = updated,
-                            ratingSummary = buildRatingSummaryUseCase(updated),
-                            isTogglingStatus = false
-                        )
-                    }
-                },
-                onFailure = { err ->
-                    _uiState.update { it.copy(isTogglingStatus = false) }
-                    onError(err.message ?: "No se pudo restaurar el horario automático")
                 }
             )
         }

@@ -1,10 +1,13 @@
 package com.namii.app.features.client.favorites.data.repositories
 
 import com.namii.app.core.network.ApiErrorParser
+import com.namii.app.features.client.establishments.data.datasources.remote.EstablishmentApiService
+import com.namii.app.features.client.establishments.data.datasources.remote.EstablishmentRatingFetcher
 import com.namii.app.features.client.establishments.data.mapper.toDomain
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.favorites.data.datasources.remote.FavoritesApiService
 import com.namii.app.features.client.favorites.domain.repositories.FavoritesRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,6 +18,8 @@ import javax.inject.Singleton
 @Singleton
 class FavoritesRepositoryImpl @Inject constructor(
     private val apiService: FavoritesApiService,
+    private val establishmentApiService: EstablishmentApiService,
+    private val ratingFetcher: EstablishmentRatingFetcher,
     private val errorParser: ApiErrorParser
 ) : FavoritesRepository {
 
@@ -23,11 +28,31 @@ class FavoritesRepositoryImpl @Inject constructor(
 
     override suspend fun getFavorites(): Result<List<Establishment>> {
         return try {
-            val list = apiService.getFavorites().map { it.toDomain().copy(isFavorite = true) }
+            val favorites = apiService.getFavorites()
+            // GET /favorites no incluye isOpen: se toma del listado público.
+            val openById = try {
+                establishmentApiService.getEstablishments().associate { it.id to it.isOpen }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                emptyMap()
+            }
+            val ratings = ratingFetcher.fetchAll(favorites.map { it.id })
+            val list = favorites.map { dto ->
+                val rating = ratings[dto.id]
+                dto.toDomain().copy(
+                    isFavorite = true,
+                    isOpen = openById[dto.id] ?: false,
+                    averageRating = rating?.rating ?: 0.0,
+                    ratingCount = rating?.ratingCount ?: 0
+                )
+            }
             _favoriteIdsFlow.value = list.map { it.id }.toSet()
             Result.success(list)
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
@@ -49,8 +74,10 @@ class FavoritesRepositoryImpl @Inject constructor(
                 _favoriteIdsFlow.value - establishmentId
             }
             Result.success(nowFavorite)
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 

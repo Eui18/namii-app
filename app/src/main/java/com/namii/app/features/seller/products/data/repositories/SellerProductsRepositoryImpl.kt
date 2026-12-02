@@ -5,11 +5,15 @@ import com.namii.app.features.client.establishments.data.mapper.toDomain
 import com.namii.app.features.client.products.domain.entities.Product
 import com.namii.app.features.seller.products.data.datasources.remote.SellerProductAvailabilityRequestDto
 import com.namii.app.features.seller.products.data.datasources.remote.SellerProductsApiService
+import com.namii.app.features.seller.products.data.media.PreparedPhoto
+import com.namii.app.features.seller.products.data.media.ProductPhotoPreparer
 import com.namii.app.features.seller.products.domain.entities.SellerProductFormInput
 import com.namii.app.features.seller.products.domain.repositories.SellerProductsRepository
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.asRequestBody
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
 import java.util.Locale
@@ -17,23 +21,28 @@ import javax.inject.Inject
 
 class SellerProductsRepositoryImpl @Inject constructor(
     private val apiService: SellerProductsApiService,
+    private val photoPreparer: ProductPhotoPreparer,
     private val errorParser: ApiErrorParser
 ) : SellerProductsRepository {
 
+    // La API identifica al vendedor por el token; establishmentId se conserva solo por la firma del dominio.
     override suspend fun getMyProducts(establishmentId: Int): Result<List<Product>> {
         return try {
-            val dtos = apiService.getMyProducts(establishmentId)
-            Result.success(dtos.map { it.toDomain() })
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+            Result.success(apiService.getMyProducts().map { it.toDomain() })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
     override suspend fun getProductById(productId: Int): Result<Product> {
         return try {
             Result.success(apiService.getProductById(productId).toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
@@ -41,34 +50,28 @@ class SellerProductsRepositoryImpl @Inject constructor(
         establishmentId: Int,
         input: SellerProductFormInput
     ): Result<Product> {
+        var prepared: PreparedPhoto? = null
         return try {
-            val path = input.localPhotoPath ?: return Result.failure(
-                IllegalArgumentException("Agrega una foto para el producto")
-            )
-            val photoFile = File(path)
-            if (!photoFile.exists()) {
-                return Result.failure(IllegalArgumentException("La imagen seleccionada no existe"))
-            }
-
-            val photoPart = MultipartBody.Part.createFormData(
-                "photo",
-                photoFile.name,
-                photoFile.asRequestBody("image/jpeg".toMediaTypeOrNull())
-            )
-            val textType = "text/plain".toMediaTypeOrNull()
+            val path = input.localPhotoPath?.takeIf { it.isNotBlank() }
+                ?: return Result.failure(IllegalArgumentException("Agrega una foto para el producto"))
+            val photo = withContext(Dispatchers.IO) { photoPreparer.prepare(File(path)) }
+            prepared = photo
 
             val created = apiService.createProduct(
-                establishmentId = establishmentId,
-                name = input.name.trim().toRequestBody(textType),
-                category = input.category.apiKey.toRequestBody(textType),
-                description = input.description?.trim()?.takeIf { it.isNotEmpty() }?.toRequestBody(textType),
-                price = String.format(Locale.US, "%.2f", input.price).toRequestBody(textType),
-                isAvailable = input.isAvailable.toString().toRequestBody(textType),
-                photo = photoPart
+                name = input.name.trim().text(),
+                category = input.category.apiKey.text(),
+                description = input.description?.trim()?.takeIf { it.isNotEmpty() }?.text(),
+                price = String.format(Locale.US, "%.2f", input.price).text(),
+                isAvailable = input.isAvailable.toString().text(),
+                photo = photo.toMultipartPart()
             )
             Result.success(created.toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
+        } finally {
+            prepared?.deleteIfTemporary()
         }
     }
 
@@ -76,32 +79,31 @@ class SellerProductsRepositoryImpl @Inject constructor(
         productId: Int,
         input: SellerProductFormInput
     ): Result<Product> {
+        var prepared: PreparedPhoto? = null
         return try {
-            val photoPart = input.localPhotoPath
-                ?.takeIf { it.isNotBlank() }
-                ?.let { File(it) }
-                ?.takeIf { it.exists() }
-                ?.let { file ->
-                    MultipartBody.Part.createFormData(
-                        "photo",
-                        file.name,
-                        file.asRequestBody("image/jpeg".toMediaTypeOrNull())
-                    )
-                }
+            val newPhotoPath = input.localPhotoPath?.takeIf { it.isNotBlank() }
+            val photo = newPhotoPath?.let {
+                withContext(Dispatchers.IO) { photoPreparer.prepare(File(it)) }
+            }
+            prepared = photo
 
-            val textType = "text/plain".toMediaTypeOrNull()
             val updated = apiService.updateProduct(
                 productId = productId,
-                name = input.name.trim().toRequestBody(textType),
-                category = input.category.apiKey.toRequestBody(textType),
-                description = input.description?.trim()?.takeIf { it.isNotEmpty() }?.toRequestBody(textType),
-                price = String.format(Locale.US, "%.2f", input.price).toRequestBody(textType),
-                isAvailable = input.isAvailable.toString().toRequestBody(textType),
-                photo = photoPart
+                name = input.name.trim().text(),
+                category = input.category.apiKey.text(),
+                // Cadena vacía: la API la guarda como null, así se puede borrar la descripción.
+                description = input.description.orEmpty().trim().text(),
+                price = String.format(Locale.US, "%.2f", input.price).text(),
+                isAvailable = input.isAvailable.toString().text(),
+                photo = photo?.toMultipartPart()
             )
             Result.success(updated.toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
+        } finally {
+            prepared?.deleteIfTemporary()
         }
     }
 
@@ -115,8 +117,10 @@ class SellerProductsRepositoryImpl @Inject constructor(
                 body = SellerProductAvailabilityRequestDto(isAvailable = isAvailable)
             )
             Result.success(updated.toDomain())
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
 
@@ -124,8 +128,12 @@ class SellerProductsRepositoryImpl @Inject constructor(
         return try {
             apiService.deleteProduct(productId)
             Result.success(Unit)
-        } catch (t: Throwable) {
-            Result.failure(Exception(errorParser.parse(t)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(Exception(errorParser.parse(e)))
         }
     }
+
+    private fun String.text(): RequestBody = toRequestBody("text/plain".toMediaType())
 }

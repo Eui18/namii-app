@@ -1,7 +1,7 @@
 package com.namii.app.features.seller.products.data.datasources.remote
 
-import com.google.gson.annotations.SerializedName
 import com.namii.app.features.client.establishments.data.datasources.remote.ProductDto
+import kotlinx.serialization.Serializable
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import retrofit2.http.Body
@@ -14,21 +14,21 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 
+@Serializable
 data class SellerProductAvailabilityRequestDto(
-    @SerializedName("isAvailable") val isAvailable: Boolean
+    val isAvailable: Boolean
 )
 
 interface SellerProductsApiService {
-    @GET("seller/establishment/{establishmentId}/products")
-    suspend fun getMyProducts(@Path("establishmentId") establishmentId: Int): List<ProductDto>
+    @GET("products/my-products")
+    suspend fun getMyProducts(): List<ProductDto>
 
-    @GET("seller/products/{productId}")
+    @GET("products/{productId}")
     suspend fun getProductById(@Path("productId") productId: Int): ProductDto
 
     @Multipart
-    @POST("seller/establishment/{establishmentId}/products")
+    @POST("products")
     suspend fun createProduct(
-        @Path("establishmentId") establishmentId: Int,
         @Part("name") name: RequestBody,
         @Part("category") category: RequestBody,
         @Part("description") description: RequestBody?,
@@ -38,7 +38,7 @@ interface SellerProductsApiService {
     ): ProductDto
 
     @Multipart
-    @PUT("seller/products/{productId}")
+    @PUT("products/{productId}")
     suspend fun updateProduct(
         @Path("productId") productId: Int,
         @Part("name") name: RequestBody,
@@ -49,12 +49,12 @@ interface SellerProductsApiService {
         @Part photo: MultipartBody.Part?
     ): ProductDto
 
-    @PATCH("seller/products/{productId}/availability")
+    @PATCH("products/{productId}/availability")
     suspend fun toggleAvailability(
         @Path("productId") productId: Int,
         @Body body: SellerProductAvailabilityRequestDto
     ): ProductDto
 
-    @DELETE("seller/products/{productId}")
+    @DELETE("products/{productId}")
     suspend fun deleteProduct(@Path("productId") productId: Int)
 }

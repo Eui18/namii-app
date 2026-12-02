@@ -109,7 +109,8 @@ data class CreateEstablishmentInput(
     val latitude: Double,
     val longitude: Double,
     val localCoverPhotoPath: String?,
-    val businessHours: List<DailySchedule>
+    val businessHours: List<DailySchedule>,
+    val coverPhotoUrl: String? = null
 )
 
 data class UpdateEstablishmentInput(
@@ -122,7 +123,8 @@ data class UpdateEstablishmentInput(
     val longitude: Double,
     val localCoverPhotoPath: String?,
     val removeCoverPhoto: Boolean,
-    val businessHours: List<DailySchedule>
+    val businessHours: List<DailySchedule>,
+    val coverPhotoUrl: String? = null
 )
 
 object SellerEstablishmentValidators {
@@ -131,7 +133,7 @@ object SellerEstablishmentValidators {
         val trimmed = name.trim()
         return when {
             trimmed.isEmpty() -> "Ingresa el nombre de tu negocio"
-            trimmed.length > 120 -> "El nombre no puede superar 120 caracteres"
+            trimmed.length > 100 -> "El nombre no puede superar 100 caracteres"
             else -> null
         }
     }
@@ -156,8 +158,8 @@ object SellerEstablishmentValidators {
 
     fun validateDescription(description: String?): String? {
         val trimmed = description?.trim().orEmpty()
-        return if (trimmed.length > 500) {
-            "La descripción no puede superar 500 caracteres"
+        return if (trimmed.length > 255) {
+            "La descripción no puede superar 255 caracteres"
         } else {
             null
         }
@@ -165,7 +167,7 @@ object SellerEstablishmentValidators {
 
     fun validateCoordinates(lat: Double, lng: Double): String? {
         val invalid = lat == 0.0 && lng == 0.0 ||
-            lat !in -90.0..90.0 || lng !in -180.0..180.0
+                lat !in -90.0..90.0 || lng !in -180.0..180.0
         return if (invalid) {
             "Selecciona una ubicación válida en el mapa"
         } else {

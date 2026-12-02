@@ -1,27 +1,30 @@
 package com.namii.app.core.network
 
-import com.google.gson.Gson
-import com.google.gson.annotations.SerializedName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
 
+@Serializable
 private data class ApiErrorResponseDto(
-    @SerializedName("message") val message: String? = null
+    val message: String? = null
 )
 
 @Singleton
 class ApiErrorParser @Inject constructor(
-    private val gson: Gson
+    private val json: Json
 ) {
     fun parse(throwable: Throwable): String {
         return when (throwable) {
             is HttpException -> {
                 val rawBody = throwable.response()?.errorBody()?.string()
                 val apiMessage = rawBody?.let {
-                    runCatching { gson.fromJson(it, ApiErrorResponseDto::class.java)?.message }.getOrNull()
+                    runCatching {
+                        json.decodeFromString<ApiErrorResponseDto>(it).message
+                    }.getOrNull()
                 }
                 if (!apiMessage.isNullOrBlank()) {
                     apiMessage

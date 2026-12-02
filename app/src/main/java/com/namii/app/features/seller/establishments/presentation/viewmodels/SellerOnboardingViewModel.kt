@@ -2,7 +2,8 @@ package com.namii.app.features.seller.establishments.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.namii.app.core.hardware.gps.domain.GpsRepository
+import com.namii.app.core.hardware.gps.domain.usecases.GetCurrentLocationUseCase
+import com.namii.app.core.hardware.gps.domain.usecases.HasLocationPermissionUseCase
 import com.namii.app.features.client.establishments.domain.entities.EstablishmentCategory
 import com.namii.app.features.map.presentation.components.MapCameraCommand
 import com.namii.app.features.seller.establishments.domain.entities.CreateEstablishmentInput
@@ -47,14 +48,15 @@ data class SellerOnboardingUiState(
 @HiltViewModel
 class SellerOnboardingViewModel @Inject constructor(
     private val createEstablishmentUseCase: CreateEstablishmentUseCase,
-    private val gpsRepository: GpsRepository
+    private val hasLocationPermissionUseCase: HasLocationPermissionUseCase,
+    private val getCurrentLocationUseCase: GetCurrentLocationUseCase
 ) : ViewModel() {
 
     private var cameraRequestCounter: Long = 0L
 
     private val _uiState = MutableStateFlow(
         SellerOnboardingUiState(
-            hasLocationPermission = gpsRepository.hasLocationPermission()
+            hasLocationPermission = hasLocationPermissionUseCase()
         )
     )
     val uiState: StateFlow<SellerOnboardingUiState> = _uiState.asStateFlow()
@@ -119,7 +121,7 @@ class SellerOnboardingViewModel @Inject constructor(
     fun centerOnCurrentDeviceGps() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLocatingGps = true, locationError = null) }
-            gpsRepository.getSingleLocation().fold(
+            getCurrentLocationUseCase().fold(
                 onSuccess = { loc ->
                     _uiState.update { state ->
                         state.copy(

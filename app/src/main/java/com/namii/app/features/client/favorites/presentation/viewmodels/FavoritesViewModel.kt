@@ -8,6 +8,7 @@ import com.namii.app.features.auth.domain.usecases.ObserveSessionUseCase
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.favorites.domain.usecases.ClearFavoritesCacheUseCase
 import com.namii.app.features.client.favorites.domain.usecases.GetFavoritesUseCase
+import com.namii.app.features.client.favorites.domain.usecases.ObserveFavoriteIdsUseCase
 import com.namii.app.features.client.favorites.domain.usecases.ToggleFavoriteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ data class FavoritesUiState(
 @HiltViewModel
 class FavoritesViewModel @Inject constructor(
     private val observeSessionUseCase: ObserveSessionUseCase,
+    private val observeFavoriteIdsUseCase: ObserveFavoriteIdsUseCase,
     private val getFavoritesUseCase: GetFavoritesUseCase,
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val logoutClientUseCase: LogoutClientUseCase,
@@ -49,12 +51,38 @@ class FavoritesViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch {
+            observeFavoriteIdsUseCase().collect { ids -> syncWithFavoriteIds(ids) }
+        }
     }
 
-    fun loadFavorites() {
+    /**
+     * Mantiene la lista alineada con los favoritos globales: quita al instante los que
+     * ya no están y vuelve a consultar a la API cuando aparece uno nuevo.
+     */
+    private fun syncWithFavoriteIds(ids: Set<Int>) {
+        val state = _uiState.value
+        if (state.user == null || state.isLoading) return
+
+        val shown = state.favorites.map { it.id }.toSet()
+        if (shown == ids) return
+
+        if (shown.any { it !in ids }) {
+            _uiState.update { current ->
+                current.copy(favorites = current.favorites.filter { it.id in ids })
+            }
+        }
+        if (ids.any { it !in shown }) {
+            loadFavorites(showLoading = false)
+        }
+    }
+
+    fun loadFavorites(showLoading: Boolean = true) {
         if (observeSessionUseCase().value == null) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                it.copy(isLoading = showLoading, errorMessage = null)
+            }
             getFavoritesUseCase().fold(
                 onSuccess = { list ->
                     _uiState.update {

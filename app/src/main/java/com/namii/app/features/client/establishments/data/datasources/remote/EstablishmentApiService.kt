@@ -20,4 +20,14 @@ interface EstablishmentApiService {
     suspend fun getEstablishmentDetail(
         @Path("id") id: Int
     ): EstablishmentDetailDto
+
+    @GET("establishments/{id}/rating")
+    suspend fun getRating(
+        @Path("id") id: Int
+    ): RatingSummaryResponseDto
+
+    @GET("establishments/{id}/my-rating")
+    suspend fun getMyRating(
+        @Path("id") id: Int
+    ): MyRatingResponseDto
 }

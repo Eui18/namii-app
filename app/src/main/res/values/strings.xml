@@ -91,4 +91,31 @@
     <string name="seller_register_subtitle">Crea tu cuenta para registrar tu establecimiento en Ñamii.</string>
     <string name="seller_no_account">¿No tienes cuenta de vendedor? Registrarse</string>
     <string name="seller_has_account">¿Ya tienes cuenta de vendedor? Iniciar sesión</string>
+
+    <!-- Sección Contáctame -->
+    <string name="contact_section_title">Contáctame</string>
+    <string name="contact_call_establishment">Llamar al establecimiento</string>
+    <string name="contact_whatsapp">Contactar por WhatsApp</string>
+    <string name="contact_send_message">Enviar mensaje</string>
+    <string name="contact_whatsapp_prefill">Hola, vi %1$s en Ñamii y me gustaría obtener información.</string>
+
+    <!-- Formulario de contacto -->
+    <string name="contact_name_label">Nombre</string>
+    <string name="contact_email_label">Correo electrónico</string>
+    <string name="contact_message_label">Mensaje</string>
+    <string name="contact_message_character_count">%1$d/%2$d</string>
+    <string name="contact_send_button">Enviar mensaje</string>
+    <string name="contact_retry_button">Reintentar</string>
+
+    <!-- Estados del formulario -->
+    <string name="contact_success_title">¡Mensaje enviado!</string>
+    <string name="contact_success_description">El negocio recibió tu mensaje.</string>
+    <string name="contact_send_another">Enviar otro mensaje</string>
+    <string name="contact_login_required">Inicia sesión como cliente para enviarle un mensaje al negocio.</string>
+    <string name="contact_client_only">Solo las cuentas de cliente pueden enviar mensajes a un negocio.</string>
+    <string name="contact_sent_notification">Mensaje enviado correctamente</string>
+
+    <!-- Errores de contacto -->
+    <string name="contact_no_phone_app">No hay una aplicación de teléfono disponible</string>
+    <string name="contact_whatsapp_unavailable">No se pudo abrir WhatsApp en este dispositivo</string>
 </resources>

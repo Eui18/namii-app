@@ -2,29 +2,40 @@ package com.namii.app.features.auth.data.datasources.local
 
 import android.content.Context
 import androidx.core.content.edit
-import com.google.gson.Gson
+import com.namii.app.core.network.SessionInvalidator
 import com.namii.app.core.network.TokenProvider
 import com.namii.app.features.auth.domain.entities.AuthSession
 import com.namii.app.features.auth.domain.entities.AuthUser
 import com.namii.app.features.auth.domain.entities.UserRole
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class TokenPreferencesDataSource @Inject constructor(
-    @ApplicationContext context: Context,
-    private val gson: Gson
-) : TokenProvider {
+    @ApplicationContext context: Context
+) : TokenProvider, SessionInvalidator {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val _sessionFlow = MutableStateFlow(readStoredSession())
     val sessionFlow: StateFlow<AuthSession?> = _sessionFlow.asStateFlow()
 
+    private val _sessionExpiredFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val sessionExpiredFlow: SharedFlow<Unit> = _sessionExpiredFlow.asSharedFlow()
+
     override fun getToken(): String? = _sessionFlow.value?.token ?: prefs.getString(KEY_TOKEN, null)
+
+    override fun invalidateSession() {
+        if (_sessionFlow.value == null) return
+        clearSession()
+        _sessionExpiredFlow.tryEmit(Unit)
+    }
 
     fun saveSession(session: AuthSession) {
         prefs.edit {

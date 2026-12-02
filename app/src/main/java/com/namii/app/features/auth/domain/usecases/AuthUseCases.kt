@@ -2,6 +2,7 @@ package com.namii.app.features.auth.domain.usecases
 
 import com.namii.app.features.auth.domain.entities.AuthSession
 import com.namii.app.features.auth.domain.repositories.AuthRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
@@ -9,6 +10,12 @@ class ObserveSessionUseCase @Inject constructor(
     private val repository: AuthRepository
 ) {
     operator fun invoke(): StateFlow<AuthSession?> = repository.sessionFlow
+}
+
+class ObserveSessionExpiredUseCase @Inject constructor(
+    private val repository: AuthRepository
+) {
+    operator fun invoke(): Flow<Unit> = repository.sessionExpiredFlow
 }
 
 class LoginClientUseCase @Inject constructor(
