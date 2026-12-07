@@ -86,6 +86,12 @@ class NamiiNotificationManager @Inject constructor(
         }
     }
 
+    override fun clearAllNotifications() {
+        runCatching {
+            NotificationManagerCompat.from(context).cancelAll()
+        }
+    }
+
     private fun canPostNotifications(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val granted = ContextCompat.checkSelfPermission(

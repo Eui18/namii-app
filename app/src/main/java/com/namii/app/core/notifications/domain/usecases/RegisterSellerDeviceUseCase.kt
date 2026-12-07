@@ -1,5 +1,6 @@
 package com.namii.app.core.notifications.domain.usecases
 
+import com.namii.app.core.notifications.domain.repositories.DeviceTokenCleanupRepository
 import com.namii.app.core.notifications.domain.repositories.DeviceTokenRepository
 import com.namii.app.core.notifications.domain.repositories.PushTokenProvider
 import com.namii.app.features.auth.domain.entities.UserRole
@@ -10,7 +11,8 @@ import javax.inject.Inject
 class RegisterSellerDeviceUseCase @Inject constructor(
     private val authRepository: AuthRepository,
     private val pushTokenProvider: PushTokenProvider,
-    private val deviceTokenRepository: DeviceTokenRepository
+    private val deviceTokenRepository: DeviceTokenRepository,
+    private val cleanupRepository: DeviceTokenCleanupRepository
 ) {
     suspend operator fun invoke(): Result<Unit> {
         val session = authRepository.sessionFlow.value
@@ -30,6 +32,9 @@ class RegisterSellerDeviceUseCase @Inject constructor(
             return Result.success(Unit)
         }
 
-        return deviceTokenRepository.registerToken(token = token, platform = "ANDROID")
+        return deviceTokenRepository.registerToken(token = token, platform = "ANDROID").onSuccess {
+            cleanupRepository.clearPendingCleanup()
+            cleanupRepository.saveRegisteredSellerToken(token)
+        }
     }
 }

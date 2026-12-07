@@ -1,22 +1,25 @@
 package com.namii.app.core.notifications.data
 
 import android.os.Bundle
+import com.namii.app.core.notifications.domain.model.IncomingPushParser
 import com.namii.app.core.notifications.domain.model.NotificationDestination
+
+object NotificationConstants {
+    const val CHANNEL_ID = "contact_messages"
+    const val CHANNEL_NAME = "Mensajes de clientes"
+    const val CHANNEL_DESCRIPTION = "Avisos cuando un cliente envía un mensaje de contacto a tu negocio"
+
+    const val TYPE_CONTACT_MESSAGE = IncomingPushParser.TYPE_CONTACT_MESSAGE
+
+    const val KEY_TYPE = IncomingPushParser.KEY_TYPE
+    const val KEY_ESTABLISHMENT_ID = IncomingPushParser.KEY_ESTABLISHMENT_ID
+    const val KEY_MESSAGE_ID = IncomingPushParser.KEY_MESSAGE_ID
+}
 
 object NotificationPayloadParser {
 
     fun parseDataMap(data: Map<String, String?>?): NotificationDestination? {
-        if (data.isNullOrEmpty()) return null
-        val type = data[NotificationConstants.KEY_TYPE]?.trim()
-        return when (type) {
-            NotificationConstants.TYPE_CONTACT_MESSAGE -> {
-                NotificationDestination.ContactMessages(
-                    establishmentId = data[NotificationConstants.KEY_ESTABLISHMENT_ID]?.trim()?.toIntOrNull(),
-                    messageId = data[NotificationConstants.KEY_MESSAGE_ID]?.trim()?.toIntOrNull()
-                )
-            }
-            else -> null
-        }
+        return IncomingPushParser.parseDestination(data)
     }
 
     fun parseIntentExtras(extras: Bundle?): NotificationDestination? {

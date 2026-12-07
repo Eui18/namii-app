@@ -10,6 +10,57 @@ sealed interface NotificationDestination {
     ) : NotificationDestination
 }
 
+data class IncomingContactNotification(
+    val title: String,
+    val body: String,
+    val destination: NotificationDestination.ContactMessages
+)
+
+object IncomingPushParser {
+    const val TYPE_CONTACT_MESSAGE = "CONTACT_MESSAGE"
+    const val KEY_TYPE = "type"
+    const val KEY_ESTABLISHMENT_ID = "establishmentId"
+    const val KEY_MESSAGE_ID = "messageId"
+    const val KEY_TITLE = "title"
+    const val KEY_BODY = "body"
+    const val DEFAULT_TITLE = "Nuevo mensaje en tu negocio"
+
+    fun parseDestination(data: Map<String, String?>?): NotificationDestination? {
+        if (data.isNullOrEmpty()) return null
+        val type = data[KEY_TYPE]?.trim()
+        return when (type) {
+            TYPE_CONTACT_MESSAGE -> NotificationDestination.ContactMessages(
+                establishmentId = data[KEY_ESTABLISHMENT_ID]?.trim()?.toIntOrNull(),
+                messageId = data[KEY_MESSAGE_ID]?.trim()?.toIntOrNull()
+            )
+            else -> null
+        }
+    }
+
+    fun parseContactNotification(
+        data: Map<String, String?>?,
+        notificationTitle: String? = null,
+        notificationBody: String? = null
+    ): IncomingContactNotification? {
+        val destination = parseDestination(data)
+        if (destination !is NotificationDestination.ContactMessages) return null
+
+        val body = notificationBody?.takeIf { it.isNotEmpty() }
+            ?: data?.get(KEY_BODY)?.takeIf { it.isNotEmpty() }
+            ?: return null
+
+        val title = notificationTitle?.takeIf { it.isNotEmpty() }
+            ?: data?.get(KEY_TITLE)?.takeIf { it.isNotEmpty() }
+            ?: DEFAULT_TITLE
+
+        return IncomingContactNotification(
+            title = title,
+            body = body,
+            destination = destination
+        )
+    }
+}
+
 sealed interface PendingNotificationAction {
     data object None : PendingNotificationAction
     data class NavigateToSellerMessages(

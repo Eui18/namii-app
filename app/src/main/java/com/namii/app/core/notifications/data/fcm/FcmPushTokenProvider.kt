@@ -13,14 +13,7 @@ class FcmPushTokenProvider @Inject constructor() : PushTokenProvider {
 
     @Suppress("DEPRECATION")
     override suspend fun getCurrentToken(): String? {
-        val messaging = try {
-            FirebaseMessaging.getInstance()
-        } catch (_: IllegalStateException) {
-            // Firebase no está inicializado (ej. sin google-services.json todavía)
-            return null
-        } catch (_: Exception) {
-            return null
-        }
+        val messaging = getMessagingOrNull() ?: return null
 
         return try {
             suspendCancellableCoroutine { cont ->
@@ -43,6 +36,45 @@ class FcmPushTokenProvider @Inject constructor() : PushTokenProvider {
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    override suspend fun revokeCurrentToken(): Boolean {
+        val messaging = getMessagingOrNull() ?: return false
+
+        return try {
+            suspendCancellableCoroutine { cont ->
+                messaging.deleteToken()
+                    .addOnSuccessListener {
+                        if (cont.isActive) {
+                            cont.resume(true)
+                        }
+                    }
+                    .addOnFailureListener {
+                        if (cont.isActive) {
+                            cont.resume(false)
+                        }
+                    }
+                    .addOnCanceledListener {
+                        if (cont.isActive) {
+                            cont.resume(false)
+                        }
+                    }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun getMessagingOrNull(): FirebaseMessaging? {
+        return try {
+            FirebaseMessaging.getInstance()
+        } catch (_: IllegalStateException) {
+            null
         } catch (_: Exception) {
             null
         }

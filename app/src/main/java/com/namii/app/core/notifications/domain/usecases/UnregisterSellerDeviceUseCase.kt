@@ -1,5 +1,6 @@
 package com.namii.app.core.notifications.domain.usecases
 
+import com.namii.app.core.notifications.domain.repositories.DeviceTokenCleanupRepository
 import com.namii.app.core.notifications.domain.repositories.DeviceTokenRepository
 import com.namii.app.core.notifications.domain.repositories.PushTokenProvider
 import com.namii.app.features.auth.domain.entities.AuthSession
@@ -11,7 +12,8 @@ import javax.inject.Inject
 class UnregisterSellerDeviceUseCase @Inject constructor(
     private val authRepository: AuthRepository,
     private val pushTokenProvider: PushTokenProvider,
-    private val deviceTokenRepository: DeviceTokenRepository
+    private val deviceTokenRepository: DeviceTokenRepository,
+    private val cleanupRepository: DeviceTokenCleanupRepository
 ) {
     suspend operator fun invoke(
         sessionOverride: AuthSession? = authRepository.sessionFlow.value
@@ -27,7 +29,7 @@ class UnregisterSellerDeviceUseCase @Inject constructor(
             throw e
         } catch (_: Exception) {
             null
-        }
+        } ?: cleanupRepository.getRegisteredSellerToken()
 
         if (fcmToken.isNullOrEmpty()) {
             return Result.success(Unit)

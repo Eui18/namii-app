@@ -1,6 +1,7 @@
 package com.namii.app
 
 import com.namii.app.core.notifications.data.NotificationPayloadParser
+import com.namii.app.core.notifications.domain.model.IncomingPushParser
 import com.namii.app.core.notifications.domain.model.NotificationDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -56,5 +57,47 @@ class NotificationPayloadParserTest {
         assertNull(missingType)
         assertNull(empty)
         assertNull(nullMap)
+    }
+
+    @Test
+    fun parsesContactNotificationFromNotificationBlockOrDataOnlyPayload() {
+        val dataWithNotification = mapOf(
+            "type" to "CONTACT_MESSAGE",
+            "establishmentId" to "21",
+            "messageId" to "9"
+        )
+        val fromBlock = IncomingPushParser.parseContactNotification(
+            data = dataWithNotification,
+            notificationTitle = "Nuevo mensaje en tu negocio",
+            notificationBody = "Juan: ¿Tienen servicio hoy?"
+        )
+        assertEquals("Nuevo mensaje en tu negocio", fromBlock?.title)
+        assertEquals("Juan: ¿Tienen servicio hoy?", fromBlock?.body)
+        assertEquals(21, fromBlock?.destination?.establishmentId)
+        assertEquals(9, fromBlock?.destination?.messageId)
+
+        val dataOnly = mapOf(
+            "type" to "CONTACT_MESSAGE",
+            "establishmentId" to "22",
+            "messageId" to "10",
+            "title" to "Consulta recibida",
+            "body" to "Ana preguntó por horarios"
+        )
+        val fromDataOnly = IncomingPushParser.parseContactNotification(
+            data = dataOnly,
+            notificationTitle = null,
+            notificationBody = null
+        )
+        assertEquals("Consulta recibida", fromDataOnly?.title)
+        assertEquals("Ana preguntó por horarios", fromDataOnly?.body)
+        assertEquals(22, fromDataOnly?.destination?.establishmentId)
+        assertEquals(10, fromDataOnly?.destination?.messageId)
+
+        val missingBody = IncomingPushParser.parseContactNotification(
+            data = dataWithNotification,
+            notificationTitle = "Título",
+            notificationBody = null
+        )
+        assertNull(missingBody)
     }
 }

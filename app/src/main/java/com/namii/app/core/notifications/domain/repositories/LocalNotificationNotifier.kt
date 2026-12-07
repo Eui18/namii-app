@@ -9,4 +9,5 @@ interface LocalNotificationNotifier {
         body: String,
         destination: NotificationDestination.ContactMessages
     )
+    fun clearAllNotifications()
 }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.namii.app.core.network.ObserveConnectivityUseCase
 import com.namii.app.core.notifications.domain.model.NotificationNavigationResolver
 import com.namii.app.core.notifications.domain.model.PendingNotificationAction
+import com.namii.app.core.notifications.domain.usecases.CleanupStaleSellerTokenUseCase
 import com.namii.app.core.notifications.domain.usecases.ConsumePendingNotificationUseCase
 import com.namii.app.core.notifications.domain.usecases.ObservePendingNotificationUseCase
 import com.namii.app.core.notifications.domain.usecases.RegisterSellerDeviceUseCase
@@ -40,6 +41,7 @@ class MainAppViewModel @Inject constructor(
     private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
     private val clearFavoritesCacheUseCase: ClearFavoritesCacheUseCase,
     private val registerSellerDeviceUseCase: RegisterSellerDeviceUseCase,
+    private val cleanupStaleSellerTokenUseCase: CleanupStaleSellerTokenUseCase,
     observePendingNotificationUseCase: ObservePendingNotificationUseCase,
     private val consumePendingNotificationUseCase: ConsumePendingNotificationUseCase
 ) : ViewModel() {
@@ -83,14 +85,22 @@ class MainAppViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            observeSessionUseCase()
-                .map { session ->
-                    if (session?.user?.role == UserRole.VENDEDOR) session.user.id else null
-                }
-                .distinctUntilChanged()
-                .collect { sellerUserId ->
-                    if (sellerUserId != null) {
-                        runCatching { registerSellerDeviceUseCase() }
+            combine(
+                observeSessionUseCase()
+                    .map { session -> session?.let { it.user.id to it.user.role } }
+                    .distinctUntilChanged(),
+                observeConnectivityUseCase().distinctUntilChanged()
+            ) { userInfo, online ->
+                userInfo to online
+            }
+                .collect { (userInfo, online) ->
+                    val role = userInfo?.second
+                    if (role == UserRole.VENDEDOR) {
+                        if (online) {
+                            runCatching { registerSellerDeviceUseCase() }
+                        }
+                    } else {
+                        runCatching { cleanupStaleSellerTokenUseCase() }
                     }
                 }
         }

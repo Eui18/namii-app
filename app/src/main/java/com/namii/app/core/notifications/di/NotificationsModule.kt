@@ -1,10 +1,12 @@
 package com.namii.app.core.notifications.di
 
+import com.namii.app.core.notifications.data.DeviceTokenCleanupPreferences
 import com.namii.app.core.notifications.data.NamiiNotificationManager
 import com.namii.app.core.notifications.data.PendingNotificationNavigation
 import com.namii.app.core.notifications.data.fcm.FcmPushTokenProvider
 import com.namii.app.core.notifications.data.remote.DeviceTokenApiService
 import com.namii.app.core.notifications.data.repositories.DeviceTokenRepositoryImpl
+import com.namii.app.core.notifications.domain.repositories.DeviceTokenCleanupRepository
 import com.namii.app.core.notifications.domain.repositories.DeviceTokenRepository
 import com.namii.app.core.notifications.domain.repositories.LocalNotificationNotifier
 import com.namii.app.core.notifications.domain.repositories.PendingNotificationRepository
@@ -44,6 +46,12 @@ abstract class NotificationsModule {
     abstract fun bindPendingNotificationRepository(
         impl: PendingNotificationNavigation
     ): PendingNotificationRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindDeviceTokenCleanupRepository(
+        impl: DeviceTokenCleanupPreferences
+    ): DeviceTokenCleanupRepository
 
     companion object {
         @Provides
