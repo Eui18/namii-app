@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.namii.app.core.hardware.actuator.domain.usecases.CancelVibrationUseCase
 import com.namii.app.core.hardware.actuator.domain.usecases.VibrateErrorUseCase
 import com.namii.app.core.hardware.actuator.domain.usecases.VibrateSuccessUseCase
+import com.namii.app.core.network.ObserveConnectivityUseCase
 import com.namii.app.features.auth.domain.usecases.ObserveSessionUseCase
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.establishments.domain.usecases.GetEstablishmentDetailUseCase
@@ -18,6 +19,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -49,7 +53,8 @@ class EstablishmentDetailViewModel @Inject constructor(
     private val rateEstablishmentUseCase: RateEstablishmentUseCase,
     private val vibrateSuccessUseCase: VibrateSuccessUseCase,
     private val vibrateErrorUseCase: VibrateErrorUseCase,
-    private val cancelVibrationUseCase: CancelVibrationUseCase
+    private val cancelVibrationUseCase: CancelVibrationUseCase,
+    private val observeConnectivityUseCase: ObserveConnectivityUseCase
 ) : ViewModel() {
 
     private val establishmentId: Int = checkNotNull(savedStateHandle["businessId"])
@@ -82,6 +87,14 @@ class EstablishmentDetailViewModel @Inject constructor(
                     )
                 }
             }
+        }
+
+        viewModelScope.launch {
+            observeConnectivityUseCase()
+                .distinctUntilChanged()
+                .drop(1)
+                .filter { it }
+                .collect { loadDetail() }
         }
     }
 

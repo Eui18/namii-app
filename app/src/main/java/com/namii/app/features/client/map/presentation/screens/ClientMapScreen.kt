@@ -66,12 +66,17 @@ import com.namii.app.ui.theme.AdvertenciaAmber
 import com.namii.app.ui.theme.AdvertenciaSurface
 import com.namii.app.ui.theme.BorderLight
 import com.namii.app.ui.theme.CacaoDark
+import com.namii.app.ui.theme.ErrorRed
+import com.namii.app.ui.theme.ErrorSurface
 import com.namii.app.ui.theme.EstrellaAmber
 import com.namii.app.ui.theme.PureWhite
 import com.namii.app.ui.theme.RojoGuajillo
 import com.namii.app.ui.theme.TextoMuted
 import com.namii.app.ui.theme.TextoPrincipal
 import com.namii.app.ui.theme.TextoSecundario
+import com.namii.app.ui.theme.color
+import com.namii.app.ui.theme.colorInt
+import com.namii.app.ui.theme.icon
 import java.util.Locale
 
 /**
@@ -269,6 +274,47 @@ fun ClientMapScreen(
                             fontWeight = FontWeight.Medium,
                             color = TextoPrincipal
                         )
+                    }
+                }
+            }
+
+            uiState.errorMessage?.let { errorMsg ->
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = ErrorSurface,
+                    border = BorderStroke(1.dp, ErrorRed.copy(alpha = 0.4f)),
+                    shadowElevation = 3.dp
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = errorMsg,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = ErrorRed,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = ErrorRed,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.retryLoad() }
+                        ) {
+                            Text(
+                                text = stringResource(R.string.btn_retry),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PureWhite,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                     }
                 }
             }

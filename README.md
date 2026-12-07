@@ -3,7 +3,7 @@
 Aplicación móvil nativa en Kotlin y Jetpack Compose (Material 3) para el descubrimiento de establecimientos locales de comida y bebidas, conectada a la API REST propia de Ñamii (`https://github.com/Eui18/namii-api`).
 
 - **API REST del proyecto:** `https://github.com/Eui18/namii-api`
-- **URL de la API en producción (HTTPS):** `https://<TU-DOMINIO>/api/` *(reemplazar al desplegar)*
+- **URL de la API en producción (HTTPS):** `https://namii-api.duckdns.org/api/`
 
 ---
 
@@ -27,7 +27,7 @@ sdk.dir=/ruta/a/Android/Sdk
 namii.api.url=http://10.0.2.2:3000/api/
 
 # URL HTTPS de producción para builds release
-namii.api.url.release=https://<TU-DOMINIO>/api/
+namii.api.url.release=https://namii-api.duckdns.org/api/
 
 # Correo de contacto opcional
 namii.contact.email=
@@ -94,9 +94,18 @@ Ejecutar las pruebas unitarias (casos de uso, mappers, validadores, ViewModels y
 ./gradlew testDebugUnitTest
 ```
 
+En Windows, pruebas y compilación juntas:
+
+```powershell
+.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon
+```
+
+Resultado: compilación correcta y 39 pruebas unitarias aprobadas, en 12 archivos.
+
 ---
 
 ## Integrantes
 
-- Rodrigo `<COMPLETAR APELLIDOS / MATRÍCULA>`
-- Violeta `<COMPLETAR APELLIDOS / MATRÍCULA>`
+
+- Laura Violeta López Gómez (253458)
+- Rodrigo González Morales (253696)

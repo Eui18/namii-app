@@ -60,6 +60,7 @@ import com.namii.app.ui.theme.NaranjaTostado
 import com.namii.app.ui.theme.PureWhite
 import com.namii.app.ui.theme.SellerCacaoInk
 import com.namii.app.ui.theme.SellerSoftBrown
+import com.namii.app.ui.theme.colorInt
 import java.io.File
 import java.util.Locale
 

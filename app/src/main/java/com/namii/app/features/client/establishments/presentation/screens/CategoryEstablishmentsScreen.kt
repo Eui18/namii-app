@@ -51,6 +51,8 @@ import com.namii.app.ui.theme.PureWhite
 import com.namii.app.ui.theme.TextoMuted
 import com.namii.app.ui.theme.TextoPrincipal
 import com.namii.app.ui.theme.TextoSecundario
+import com.namii.app.ui.theme.color
+import com.namii.app.ui.theme.icon
 
 /**
  * Vista 2. Lista de negocios por categoría

@@ -64,6 +64,8 @@ import com.namii.app.ui.theme.RosaGuayaba
 import com.namii.app.ui.theme.SellerAmberMiel
 import com.namii.app.ui.theme.SellerCacaoInk
 import com.namii.app.ui.theme.SellerSoftBrown
+import com.namii.app.ui.theme.color
+import com.namii.app.ui.theme.softColor
 import java.util.Locale
 
 @Composable

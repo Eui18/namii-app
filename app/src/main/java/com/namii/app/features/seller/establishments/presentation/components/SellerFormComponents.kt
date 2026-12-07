@@ -57,6 +57,9 @@ import com.namii.app.ui.theme.PureWhite
 import com.namii.app.ui.theme.SellerCacaoInk
 import com.namii.app.ui.theme.SellerSoftBrown
 import com.namii.app.ui.theme.TextoMuted
+import com.namii.app.ui.theme.color
+import com.namii.app.ui.theme.icon
+import com.namii.app.ui.theme.softColor
 
 @Composable
 fun SellerStepHeader(

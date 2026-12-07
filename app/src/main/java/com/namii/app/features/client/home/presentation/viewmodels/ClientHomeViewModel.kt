@@ -2,6 +2,7 @@ package com.namii.app.features.client.home.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.namii.app.core.network.ObserveConnectivityUseCase
 import com.namii.app.features.auth.domain.entities.AuthUser
 import com.namii.app.features.auth.domain.usecases.LogoutClientUseCase
 import com.namii.app.features.auth.domain.usecases.ObserveSessionUseCase
@@ -15,6 +16,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -34,7 +38,8 @@ class ClientHomeViewModel @Inject constructor(
     private val observeSessionUseCase: ObserveSessionUseCase,
     private val logoutClientUseCase: LogoutClientUseCase,
     private val observeFavoriteIdsUseCase: ObserveFavoriteIdsUseCase,
-    private val toggleFavoriteUseCase: ToggleFavoriteUseCase
+    private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
+    private val observeConnectivityUseCase: ObserveConnectivityUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
@@ -62,6 +67,13 @@ class ClientHomeViewModel @Inject constructor(
                     )
                 }
             }
+        }
+        viewModelScope.launch {
+            observeConnectivityUseCase()
+                .distinctUntilChanged()
+                .drop(1)
+                .filter { it }
+                .collect { loadHomeData() }
         }
     }
 
