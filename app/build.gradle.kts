@@ -13,6 +13,7 @@ val localProps = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val apiBaseUrl: String = localProps.getProperty("namii.api.url") ?: "http://10.0.2.2:3000/api/"
+val releaseApiBaseUrl: String = localProps.getProperty("namii.api.url.release") ?: apiBaseUrl
 val contactEmail: String = localProps.getProperty("namii.contact.email") ?: ""
 
 android {
@@ -35,6 +36,7 @@ android {
 
     buildTypes {
         release {
+            buildConfigField("String", "API_BASE_URL", "\"$releaseApiBaseUrl\"")
             optimization {
                 enable = false
             }
@@ -80,6 +82,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.osmdroid.android)
 
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(platform(libs.androidx.compose.bom))
@@ -88,4 +93,8 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }

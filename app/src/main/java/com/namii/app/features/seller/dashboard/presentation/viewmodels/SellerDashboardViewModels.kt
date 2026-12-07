@@ -2,7 +2,7 @@ package com.namii.app.features.seller.dashboard.presentation.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.namii.app.features.auth.domain.usecases.LogoutClientUseCase
+import com.namii.app.features.auth.domain.usecases.LogoutSellerUseCase
 import com.namii.app.features.seller.establishments.domain.entities.SellerEstablishment
 import com.namii.app.features.seller.establishments.domain.usecases.GetMyEstablishmentUseCase
 import com.namii.app.features.seller.ratings.domain.BuildSellerRatingSummaryUseCase
@@ -25,11 +25,12 @@ sealed interface SellerEntryDestination {
 @HiltViewModel
 class SellerEntryViewModel @Inject constructor(
     private val getMyEstablishmentUseCase: GetMyEstablishmentUseCase,
-    private val logoutUseCase: LogoutClientUseCase
+    private val logoutSellerUseCase: LogoutSellerUseCase
 ) : ViewModel() {
 
     private val _destination = MutableStateFlow<SellerEntryDestination>(SellerEntryDestination.Loading)
     val destination: StateFlow<SellerEntryDestination> = _destination.asStateFlow()
+    private var isLoggingOut = false
 
     init {
         resolveSellerEntry()
@@ -56,8 +57,16 @@ class SellerEntryViewModel @Inject constructor(
     }
 
     fun logout(onLoggedOut: () -> Unit) {
-        logoutUseCase()
-        onLoggedOut()
+        if (isLoggingOut) return
+        isLoggingOut = true
+        viewModelScope.launch {
+            try {
+                logoutSellerUseCase()
+            } finally {
+                isLoggingOut = false
+                onLoggedOut()
+            }
+        }
     }
 }
 
@@ -72,11 +81,12 @@ data class SellerDashboardUiState(
 class SellerDashboardViewModel @Inject constructor(
     private val getMyEstablishmentUseCase: GetMyEstablishmentUseCase,
     private val buildRatingSummaryUseCase: BuildSellerRatingSummaryUseCase,
-    private val logoutUseCase: LogoutClientUseCase
+    private val logoutSellerUseCase: LogoutSellerUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SellerDashboardUiState())
     val uiState: StateFlow<SellerDashboardUiState> = _uiState.asStateFlow()
+    private var isLoggingOut = false
 
     init {
         loadDashboard()
@@ -109,7 +119,15 @@ class SellerDashboardViewModel @Inject constructor(
     }
 
     fun logout(onLoggedOut: () -> Unit) {
-        logoutUseCase()
-        onLoggedOut()
+        if (isLoggingOut) return
+        isLoggingOut = true
+        viewModelScope.launch {
+            try {
+                logoutSellerUseCase()
+            } finally {
+                isLoggingOut = false
+                onLoggedOut()
+            }
+        }
     }
 }
