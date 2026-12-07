@@ -3,6 +3,7 @@ package com.namii.app.features.client.establishments.presentation.viewmodels
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.namii.app.core.network.ObserveConnectivityUseCase
 import com.namii.app.features.auth.domain.usecases.ObserveSessionUseCase
 import com.namii.app.features.client.establishments.domain.entities.Establishment
 import com.namii.app.features.client.establishments.domain.entities.EstablishmentCategory
@@ -13,6 +14,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,7 +34,8 @@ class CategoryEstablishmentsViewModel @Inject constructor(
     private val getEstablishmentsByCategoryUseCase: GetEstablishmentsByCategoryUseCase,
     private val observeSessionUseCase: ObserveSessionUseCase,
     private val observeFavoriteIdsUseCase: ObserveFavoriteIdsUseCase,
-    private val toggleFavoriteUseCase: ToggleFavoriteUseCase
+    private val toggleFavoriteUseCase: ToggleFavoriteUseCase,
+    private val observeConnectivityUseCase: ObserveConnectivityUseCase
 ) : ViewModel() {
 
     private val initialCategoryArg: String? = savedStateHandle["categoryName"]
@@ -58,6 +63,13 @@ class CategoryEstablishmentsViewModel @Inject constructor(
                     )
                 }
             }
+        }
+        viewModelScope.launch {
+            observeConnectivityUseCase()
+                .distinctUntilChanged()
+                .drop(1)
+                .filter { it }
+                .collect { retry() }
         }
     }
 

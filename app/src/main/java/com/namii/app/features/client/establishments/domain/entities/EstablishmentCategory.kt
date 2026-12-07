@@ -1,99 +1,49 @@
 package com.namii.app.features.client.establishments.domain.entities
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BakeryDining
-import androidx.compose.material.icons.rounded.Cake
-import androidx.compose.material.icons.rounded.Coffee
-import androidx.compose.material.icons.rounded.Cookie
-import androidx.compose.material.icons.rounded.Fastfood
-import androidx.compose.material.icons.rounded.LocalBar
-import androidx.compose.material.icons.rounded.LocalDining
-import androidx.compose.material.icons.rounded.LocalPizza
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.SoupKitchen
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.namii.app.ui.theme.CatBebidas
-import com.namii.app.ui.theme.CatCafeterias
-import com.namii.app.ui.theme.CatComidaRapida
-import com.namii.app.ui.theme.CatFondas
-import com.namii.app.ui.theme.CatPanaderias
-import com.namii.app.ui.theme.CatPizzerias
-import com.namii.app.ui.theme.CatPostres
-import com.namii.app.ui.theme.CatReposterias
-import com.namii.app.ui.theme.CatRestaurantes
-import com.namii.app.ui.theme.CatTaquerias
-
 enum class EstablishmentCategory(
     val apiKey: String,
-    val displayName: String,
-    val color: Color,
-    val icon: ImageVector
+    val displayName: String
 ) {
     RESTAURANTES(
         apiKey = "RESTAURANTES",
-        displayName = "Restaurantes",
-        color = CatRestaurantes,
-        icon = Icons.Rounded.Restaurant
+        displayName = "Restaurantes"
     ),
     CAFETERIAS(
         apiKey = "CAFETERIAS",
-        displayName = "Cafeterías",
-        color = CatCafeterias,
-        icon = Icons.Rounded.Coffee
+        displayName = "Cafeterías"
     ),
     TAQUERIAS(
         apiKey = "TAQUERIAS",
-        displayName = "Taquerías",
-        color = CatTaquerias,
-        icon = Icons.Rounded.LocalDining
+        displayName = "Taquerías"
     ),
     PANADERIAS(
         apiKey = "PANADERIAS",
-        displayName = "Panaderías",
-        color = CatPanaderias,
-        icon = Icons.Rounded.BakeryDining
+        displayName = "Panaderías"
     ),
     REPOSTERIAS(
         apiKey = "REPOSTERIAS",
-        displayName = "Reposterías",
-        color = CatReposterias,
-        icon = Icons.Rounded.Cookie
+        displayName = "Reposterías"
     ),
     PIZZERIAS(
         apiKey = "PIZZERIAS",
-        displayName = "Pizzerías",
-        color = CatPizzerias,
-        icon = Icons.Rounded.LocalPizza
+        displayName = "Pizzerías"
     ),
     FONDAS(
         apiKey = "FONDAS",
-        displayName = "Fondas",
-        color = CatFondas,
-        icon = Icons.Rounded.SoupKitchen
+        displayName = "Fondas"
     ),
     COMIDA_RAPIDA(
         apiKey = "COMIDA_RAPIDA",
-        displayName = "Comida rápida",
-        color = CatComidaRapida,
-        icon = Icons.Rounded.Fastfood
+        displayName = "Comida rápida"
     ),
     BEBIDAS(
         apiKey = "BEBIDAS",
-        displayName = "Bebidas",
-        color = CatBebidas,
-        icon = Icons.Rounded.LocalBar
+        displayName = "Bebidas"
     ),
     POSTRES(
         apiKey = "POSTRES",
-        displayName = "Postres",
-        color = CatPostres,
-        icon = Icons.Rounded.Cake
+        displayName = "Postres"
     );
-
-    val colorInt: Int get() = color.toArgb()
-    val softColor: Color get() = color.copy(alpha = 0.14f)
 
     companion object {
         fun fromRaw(raw: String?): EstablishmentCategory {

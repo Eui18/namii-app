@@ -198,6 +198,10 @@ class ClientMapViewModel @Inject constructor(
         _searchFlow.value = query
     }
 
+    fun retryLoad() {
+        loadEstablishments(bounds = currentBounds, query = _uiState.value.searchQuery)
+    }
+
     fun onVisibleRegionChanged(bounds: MapBounds) {
         _boundsFlow.value = bounds
     }

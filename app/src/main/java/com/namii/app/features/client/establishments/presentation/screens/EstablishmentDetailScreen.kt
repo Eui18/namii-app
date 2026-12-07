@@ -67,6 +67,8 @@ import com.namii.app.ui.theme.RojoGuajillo
 import com.namii.app.ui.theme.TextoMuted
 import com.namii.app.ui.theme.TextoPrincipal
 import com.namii.app.ui.theme.TextoSecundario
+import com.namii.app.ui.theme.color
+import com.namii.app.ui.theme.icon
 import java.util.Locale
 
 /**

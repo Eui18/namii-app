@@ -64,6 +64,9 @@ import com.namii.app.ui.theme.ErrorRed
 import com.namii.app.ui.theme.ErrorSurface
 import com.namii.app.ui.theme.PureWhite
 import com.namii.app.ui.theme.TextoPrincipal
+import com.namii.app.ui.theme.color
+import com.namii.app.ui.theme.colorInt
+import com.namii.app.ui.theme.icon
 
 private const val DEFAULT_PREVIEW_LAT = 16.7528
 private const val DEFAULT_PREVIEW_LNG = -93.1158
